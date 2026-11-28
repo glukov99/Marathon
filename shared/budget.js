@@ -15,6 +15,10 @@
       Savings holds the money until it is moved to the savings account.
    3. Wants, in the listed order. 'top' budgets are topped up to their goal;
       'pile' budgets get their goal added every month (up to a target, if any).
+      With `fit` (28 Nov 2026), when the money left is less than the wants ask, every
+      want gets the same share of its ask, so none is starved; `fit` in the result is
+      that share. Budgets marked `from: 'leftover'` (Giulietta, Leica) get nothing from
+      the salary, only what is left after every other want.
    4. What is left stays Unassigned.
    Spending comes out of the budget its category belongs to; anything else comes
    out of Fun. Joint account payments count only when categorised by hand.
@@ -22,7 +26,8 @@
    Unassigned, the flexible Wants, the pile Wants, then Needs, then Savings. */
 (function (root) {
   const DEF = {
-    v: 4,
+    v: 5,
+    fit: true,                // share the money over the wants instead of filling them in order
     start: '2026-11',
     payday: 25,
     salaryCat: 'Income',
@@ -32,23 +37,27 @@
     needsFixed: 900,
     incomeCats: ['Income', 'Photography', 'Salary', 'Interest'],
     needsCats: ['Groceries', 'Utilities', 'Phone & internet', 'Fuel', 'Car', 'Childcare', 'Health', 'Insurance',
-      'Home', 'Taxes', 'Fees', 'Transport', 'Mortgage', 'Rent', 'Pets', 'Education'],
+      'Home', 'Taxes', 'Fees', 'Transport', 'Mortgage', 'Rent', 'Pets', 'Education', 'Subscriptions'],
     saveCats: ['Investments'],
+    // Goals from what he really spent in Oct and Nov 2026 (28 Nov 2026); `fit` shrinks them to the salary.
     funds: [
       { name: 'Gifts', per: 50, target: 0, mode: 'pile', cats: ['Gifts', 'Gift'] },
       { name: 'Eating out', per: 150, target: 0, mode: 'top', cats: ['Eating out'] },
-      { name: 'Entertainment', per: 70, target: 0, mode: 'top', cats: ['Entertainment'] },
-      { name: 'Clothes', per: 80, target: 0, mode: 'top', cats: ['Clothes', 'Shopping'] },
+      { name: 'Entertainment', per: 40, target: 0, mode: 'top', cats: ['Entertainment'] },
+      { name: 'Clothes', per: 110, target: 0, mode: 'top', cats: ['Clothes', 'Shopping'] },
       { name: 'Travel', per: 100, target: 0, mode: 'pile', cats: ['Travel', 'Holiday'] },
       // Running and training: shoes, kit, gels, race fees, sports shops (Decathlon).
       // Adds up, so the next pair of shoes is already saved when it is due.
-      { name: 'Sport', per: 50, target: 0, mode: 'pile', cats: ['Sport'] },
-      { name: 'Fun', per: 30, target: 0, mode: 'top', cats: ['Fun'] },
-      { name: 'Giulietta', per: 300, target: 600, mode: 'pile', cats: ['Giulietta'] },
-      { name: 'Leica', per: 250, target: 2000, mode: 'pile', cats: ['Leica'] }
+      { name: 'Sport', per: 120, target: 0, mode: 'pile', cats: ['Sport'] },
+      // Studio tools paid from personal money (Adobe, Imagen, Evoto...).
+      { name: 'Studio', per: 50, target: 0, mode: 'top', cats: ['GL Studio'] },
+      { name: 'Fun', per: 60, target: 0, mode: 'top', cats: ['Fun', 'Hobbies'] },
+      // Fed by what is left over and by the company's free money, never by the salary.
+      { name: 'Giulietta', per: 300, target: 600, mode: 'pile', from: 'leftover', cats: ['Giulietta'] },
+      { name: 'Leica', per: 250, target: 2000, mode: 'pile', from: 'leftover', cats: ['Leica'] }
     ],
     catchAll: 'Fun',          // spending with no budget of its own
-    cover: ['Unassigned', 'Fun', 'Clothes', 'Entertainment', 'Eating out', 'Leica', 'Giulietta', 'Sport', 'Travel', 'Gifts', 'Needs', 'Savings'],
+    cover: ['Unassigned', 'Fun', 'Studio', 'Clothes', 'Entertainment', 'Eating out', 'Leica', 'Giulietta', 'Sport', 'Travel', 'Gifts', 'Needs', 'Savings'],
     jointManualOnly: true,
     emergency: { months: 6, extra: 600, accounts: ['Flexible Cash Funds'] },
     // The company's free money also goes to `fund`; `target` is the whole goal.
@@ -172,13 +181,21 @@
       goal.Savings = r2(share + owed);
       owed = r2(owed - put('Savings', owed));
       put('Savings', share);
-      // 3. Wants, in order.
-      s.funds.forEach(f => {
-        goal[f.name] = f.per;
-        if (f.mode === 'top') { put(f.name, f.per - bal[f.name]); return; }
-        const left = f.target ? Math.max(0, f.target - piled[f.name]) : Infinity;
-        piled[f.name] = r2(piled[f.name] + put(f.name, Math.min(f.per, left)));
-      });
+      // 3. Wants: what each asks this month (top: up to its goal; pile: its goal, up to its target).
+      const ask = f => Math.max(0, f.mode === 'top' ? f.per - bal[f.name]
+        : Math.min(f.per, f.target ? Math.max(0, f.target - piled[f.name]) : Infinity));
+      const give = (f, v) => { const got = put(f.name, v); if (f.mode !== 'top') piled[f.name] = r2(piled[f.name] + got); };
+      let fit;
+      s.funds.forEach(f => { goal[f.name] = f.per; });
+      if (s.fit) {
+        // Every want gets the same share of its ask; the last one takes the cents so the sum is exact.
+        const salaried = s.funds.filter(f => f.from !== 'leftover'), asks = salaried.map(ask);
+        const want = r2(asks.reduce((a, b) => a + b, 0));
+        fit = want > pool ? Math.floor(pool / want * 1000) / 1000 : 1;
+        const share = want > pool ? pool / want : 1;
+        salaried.forEach((f, i) => give(f, i === salaried.length - 1 ? Math.min(asks[i], pool) : r2(asks[i] * share)));
+        s.funds.filter(f => f.from === 'leftover').forEach(f => give(f, ask(f) && f.target ? f.target - piled[f.name] : 0));
+      } else s.funds.forEach(f => give(f, ask(f)));
       // 4. The rest waits.
       added.Unassigned = pool; bal.Unassigned = pool; goal.Unassigned = 0;
       // Spending, and money moved to the savings account.
@@ -208,7 +225,7 @@
           available: bal[n], target: f ? f.target : 0, saved: f ? piled[n] : 0 };
       });
       const sum = k => r2(list.reduce((a, l) => a + l[k], 0));
-      out.push({ m, period: period(s, m), income: x.income, moneyIn: startPool, pending: x.pending, owed, list,
+      out.push({ m, period: period(s, m), income: x.income, moneyIn: startPool, pending: x.pending, owed, list, fit,
         goal: sum('goal'), added: sum('added'), spent: r2(sum('spent')), total: sum('available') });
     }
     return { s, months: out, cur: out[out.length - 1] };
@@ -256,6 +273,16 @@
      extra funds last), each with its mode. Returns true if anything changed. */
   function migrate(s) {
     if (!s || (s.v || 1) >= DEF.v) return false;
+    // v5 (28 Nov 2026): goals that fit the salary, re-set from real spending; Giulietta and Leica from
+    // leftovers; Subscriptions are Needs; Studio budget for studio tools. His agreement, same day.
+    if ((s.v || 1) === 4) {
+      s.fit = true;
+      if (Array.isArray(s.needsCats) && !s.needsCats.includes('Subscriptions')) s.needsCats.push('Subscriptions');
+      s.funds = DEF.funds.map(d => JSON.parse(JSON.stringify(d))).concat((s.funds || []).filter(f => !DEF.funds.some(d => d.name === f.name)));
+      if (Array.isArray(s.cover)) s.cover = DEF.cover.slice();
+      s.v = DEF.v;
+      return true;
+    }
     const mine = s.funds || [];
     s.funds = DEF.funds.map(d => {
       const f = mine.find(x => x.name === d.name);

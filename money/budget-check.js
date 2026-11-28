@@ -87,12 +87,48 @@ a.deepStrictEqual(e, { target: 9000, have: 3000, gap: 6000, months: 15 });
 // Older saved settings gain the new funds and modes, keeping his amounts.
 const old = { v: 2, funds: [{ name: 'Gifts', per: 40, target: 0, cats: ['Gifts'] }, { name: 'Bike', per: 20, target: 0, cats: ['Bike'] }] };
 a.strictEqual(B.migrate(old), true);
-a.deepStrictEqual(old.funds.map(f => f.name), ['Gifts', 'Eating out', 'Entertainment', 'Clothes', 'Travel', 'Sport', 'Fun', 'Giulietta', 'Leica', 'Bike']);
-a.strictEqual(old.funds[0].per, 40); a.strictEqual(old.funds[0].mode, 'pile'); a.strictEqual(old.funds[9].mode, 'pile');
+a.deepStrictEqual(old.funds.map(f => f.name), ['Gifts', 'Eating out', 'Entertainment', 'Clothes', 'Travel', 'Sport', 'Studio', 'Fun', 'Giulietta', 'Leica', 'Bike']);
+a.strictEqual(old.funds[0].per, 40); a.strictEqual(old.funds[0].mode, 'pile'); a.strictEqual(old.funds[10].mode, 'pile');
 // Sport pays for the Sport category; Clothes keeps clothes and shopping.
 const sp = B.run([T('2026-10-30', 2000, 'inc', 'Income'), T('2026-11-02', -138.29, 'exp', 'Sport')], { start: '2026-11', opening: 0 }, '2026-11').cur;
 a.strictEqual(get(sp, 'Sport').spent, 138.29);
 a.strictEqual(get(sp, 'Clothes').spent, 0);
 a.strictEqual(B.migrate(old), false);
+
+// Goals that fit (28 Nov 2026, Georgi: the wants' goals came to more than the salary, so the last ones got 0).
+// With `fit`, the salary left after Needs and Savings is shared over the wants in proportion to what each asks;
+// Giulietta and Leica (`from: 'leftover'`) get nothing from the salary, only what is left over.
+const F = { start: '2026-11', opening: 0, needsFixed: 900, savePct: 20, fit: true,
+  funds: [{ name: 'Eating out', per: 150, mode: 'top', target: 0, cats: ['Eating out'] },
+    { name: 'Sport', per: 100, mode: 'pile', target: 0, cats: ['Sport'] },
+    { name: 'Fun', per: 50, mode: 'top', target: 0, cats: ['Fun'] },
+    { name: 'Giulietta', per: 300, mode: 'pile', target: 600, from: 'leftover', cats: ['Giulietta'] }],
+  cover: ['Unassigned', 'Fun', 'Eating out', 'Sport', 'Giulietta', 'Needs', 'Savings'] };
+// 1500 in: Needs 900, Savings 300, 300 left for wants asking 300 in all: each gets its full goal, nothing left.
+let fm = B.run([T('2026-10-30', 1500, 'inc', 'Income')], F, '2026-11').cur;
+a.deepStrictEqual(fm.list.map(l => [l.name, l.added]), [['Needs', 900], ['Savings', 300], ['Eating out', 150], ['Sport', 100], ['Fun', 50], ['Giulietta', 0], ['Unassigned', 0]]);
+a.strictEqual(fm.fit, 1);
+// 1350 in: 270 to Savings, 180 left for 300 asked: every want gets 60% of its goal, in proportion, and the sum is exact.
+fm = B.run([T('2026-10-30', 1350, 'inc', 'Income')], F, '2026-11').cur;
+a.deepStrictEqual(fm.list.map(l => [l.name, l.added]), [['Needs', 900], ['Savings', 270], ['Eating out', 90], ['Sport', 60], ['Fun', 30], ['Giulietta', 0], ['Unassigned', 0]]);
+a.strictEqual(fm.fit, 0.6);
+// 2000 in: wants full, the 400 left over goes to Giulietta (up to its target), not Unassigned.
+fm = B.run([T('2026-10-30', 2000, 'inc', 'Income')], F, '2026-11').cur;
+a.strictEqual(get(fm, 'Giulietta').added, 400); a.strictEqual(get(fm, 'Unassigned').added, 0); a.strictEqual(fm.fit, 1);
+// fit: false keeps the old queue (filled in order, Unassigned keeps the rest).
+const q = B.run([T('2026-10-30', 1350, 'inc', 'Income')], Object.assign({}, F, { fit: false }), '2026-11').cur;
+a.strictEqual(q.fit, undefined);
+a.deepStrictEqual(q.list.map(l => [l.name, l.added]), [['Needs', 900], ['Savings', 270], ['Eating out', 150], ['Sport', 30], ['Fun', 0], ['Giulietta', 0], ['Unassigned', 0]]);
+
+// Subscriptions are Needs; studio tools paid personally have their own small budget.
+a.strictEqual(B.budgetOf(B.settings(null), 'Subscriptions'), 'Needs');
+a.strictEqual(B.budgetOf(B.settings(null), 'GL Studio'), 'Studio');
+// Settings saved as v4 move to v5: goals that fit, Giulietta and Leica from leftovers, the Studio budget added.
+const v4 = { v: 4, savePct: 20, needsCats: B.DEF.needsCats.filter(c => c !== 'Subscriptions'), funds: B.DEF.funds.filter(f => f.name !== 'Studio').map(f => Object.assign({}, f, { from: undefined })) };
+a.strictEqual(B.migrate(v4), true);
+a.strictEqual(v4.fit, true);
+a.deepStrictEqual(v4.funds.filter(f => f.from === 'leftover').map(f => f.name), ['Giulietta', 'Leica']);
+a.ok(v4.funds.some(f => f.name === 'Studio'));
+a.ok(v4.needsCats.includes('Subscriptions'));
 
 console.log('budget: all cases pass');

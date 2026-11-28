@@ -553,6 +553,8 @@ function renderBudget() {
       if (l.spent > 0) bits.push(`${fmt(l.spent)} moved to savings`);
       if (l.spent < 0) bits.push(`${fmt(-l.spent)} taken back from savings`);
     } else {
+      const fund = s.funds.find(f => f.name === l.name) || {};
+      if (fund.from === 'leftover') bits.push('fed by what is left over and the company, not the salary');
       bits.push(l.mode === 'top' ? 'tops up to its goal' : l.target ? `${fmt(l.saved)} of ${fmt(l.target)} saved` : 'adds up month to month');
       if (l.spent) bits.push(`${fmt(l.spent)} spent`);
     }
@@ -561,7 +563,7 @@ function renderBudget() {
     return bits.join(' · ');
   };
   const row = l => `<div class="env${l.kind === 'unassigned' ? ' un' : ''}"><span>${esc(l.name)}<small class="bsub">${note(l)}</small></span>` +
-    `<b>${l.kind === 'unassigned' ? '—' : fmt(l.goal)}</b><b>${fmt(l.added)}</b><b class="${neg(l.available)}">${sfmt(l.available)}</b></div>` +
+    `<b>${l.kind === 'unassigned' || (s.funds.find(f => f.name === l.name) || {}).from === 'leftover' ? '—' : fmt(l.goal)}</b><b>${fmt(l.added)}</b><b class="${neg(l.available)}">${sfmt(l.available)}</b></div>` +
     (l.target ? pbar(l.saved, l.target) : '');
   const L = n => c.list.find(l => l.name === n);
   const wants = c.list.filter(l => l.kind === 'want');
@@ -584,7 +586,9 @@ function renderBudget() {
       <div class="bh">${MLONG(month)} · ${when}</div>
       ${brow('Income', fmt(c.income), p.salary ? 'the salary that started this month, plus anything else that came in' : 'no salary found for it: counted from the 1st')}
       ${c.moneyIn - c.income ? brow(month === s.start ? 'There before payday' : 'Unassigned from last month', fmt(c.moneyIn - c.income)) : ''}
-      ${brow('Split into budgets', fmt(c.added - L('Unassigned').added), `goals add up to ${fmt(c.goal)}${c.goal > c.moneyIn ? `, so ${fmt(c.goal - c.moneyIn)} of goals got nothing this month` : ''}`)}
+      ${brow('Split into budgets', fmt(c.added - L('Unassigned').added), c.fit != null
+        ? (c.fit < 1 ? `after Needs and Savings, the salary covers ${Math.round(c.fit * 100)}% of the wants' goals: each want got that share` : 'every goal got all it asked')
+        : `goals add up to ${fmt(c.goal)}${c.goal > c.moneyIn ? `, so ${fmt(c.goal - c.moneyIn)} of goals got nothing this month` : ''}`)}
     </div>
     <div class="card">
       <div class="env eh"><span>Budget</span><span>Goal</span><span>Added</span><span>Available</span></div>
