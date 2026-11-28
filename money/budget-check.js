@@ -53,10 +53,14 @@ a.strictEqual(get(b1, 'Fun').available, 0);
 a.deepStrictEqual(b1.list.map(l => [l.name, l.available]),
   [['Needs', 0], ['Savings', 100], ['Gifts', 0], ['Eating out', 0], ['Fun', 0], ['Giulietta', 0], ['Unassigned', 0]]);
 a.strictEqual(b1.owed, 100);
+// 28 Nov 2026 (Georgi: "there are no money here but shows as gained"): Giulietta's 300 was taken to cover the
+// overspend, so it holds nothing: saved must say 0, not the 300 that once went in.
+a.strictEqual(get(b1, 'Giulietta').saved, 0);
 a.strictEqual(b1.total, 100);
 const b2 = B.run(big.concat([T('2026-11-29', 2000, 'inc', 'Income')]), S, '2026-12').cur;
 a.strictEqual(get(b2, 'Savings').goal, 400 + b1.owed);
 a.strictEqual(b2.owed, 0);
+a.strictEqual(get(b2, 'Giulietta').added, 300);   // and it asks again next month, since nothing is saved
 
 // Joint: only payments he categorised by hand count.
 const j = rows.concat([T('2026-11-12', -80, 'exp', 'Travel', 'Joint', false), T('2026-11-13', -60, 'exp', 'Eating out', 'Joint', true)]);

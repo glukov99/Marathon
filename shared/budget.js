@@ -218,6 +218,9 @@
           if (src === 'Savings') owed = r2(owed + take);
         }
       });
+      // What a saving budget has saved is what it still holds: money taken to cover overspending, or spent,
+      // is no longer saved, and it asks again next month (28 Nov 2026).
+      s.funds.forEach(f => { if (f.mode !== 'top') piled[f.name] = r2(Math.min(piled[f.name], Math.max(0, bal[f.name]))); });
       const list = names.map(n => {
         const f = s.funds.find(y => y.name === n);
         return { name: n, kind: n === 'Needs' ? 'needs' : n === 'Savings' ? 'savings' : n === 'Unassigned' ? 'unassigned' : 'want',
