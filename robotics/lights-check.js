@@ -46,6 +46,7 @@ assert.equal(lightText({ ev: 'blind', why: 'missed close' }), 'Blinds did not cl
 assert.deepEqual(lowBlinds({ left: { pct: 80 }, right: { pct: 10 } }), ['right 10%']);
 assert.deepEqual(lowBlinds(undefined), []);
 assert.equal(lightText({ ev: 'blind', why: 'phone' }), 'Blinds moved from the phone');
+assert.equal(lightText({ ev: 'blind', why: 'panel' }), 'Blinds moved from the control panel');
 assert.equal(lightText({ ev: 'scene', why: 'night' }), 'Hall lights: red (night), a bulb came on');
 assert.equal(lightText({ ev: 'scene', why: 'living evening' }), 'Living room: warm white (time of day)');
 console.log('lights reports ok');
