@@ -1,6 +1,6 @@
 /* The control panel: radar table rows, command wording and status. Run: node robotics/panel-check.js */
 const assert = require('assert');
-const { radarRows, cmdLabel, cmdStatus, radarAge, changedBars } = require('./panel.js');
+const { radarRows, cmdLabel, cmdStatus, radarAge, changedBars, blindLine } = require('./panel.js');
 const now = Date.parse('2026-12-04T21:00:00Z'), g = v => Array(9).fill(v);
 const radar = { at: now - 20e3, live: true, still: [0, 0, 100, 84, 50, 40, 30, 20, 10], move: g(5),
   window: { seconds: 600, n: 6000, stillLow: [0, 0, 41, 38, 9, 8, 7, 6, 5], stillHigh: g(100) },
@@ -49,4 +49,12 @@ assert.deepEqual(changedBars(rows, { 2: { still: '8', move: '30' }, 3: { still: 
   [{ gate: 3, still: 12, move: 30 }, { gate: 4, still: 8, move: 25 }]);
 assert.deepEqual(changedBars(rows, {}), []);
 assert.throws(() => changedBars(rows, { 3: { still: '120', move: '30' } }), /0 to 100/);
+// blind ends: nudge and "Set as" wording; the line under each blind's buttons
+assert.equal(cmdLabel({ what: 'blind_jog', side: 'left', pts: -5 }), 'Blind left: up 5');
+assert.equal(cmdLabel({ what: 'blind_jog', side: 'right', pts: 1 }), 'Blind right: down 1');
+assert.equal(cmdLabel({ what: 'blind_mark', side: 'left', end: 'open' }), 'Blind left: top saved');
+assert.equal(cmdLabel({ what: 'blind_mark', side: 'right', end: 'closed' }), 'Blind right: closed saved');
+assert.equal(blindLine({ open: 23, closed: 88, pos: 41 }), 'top 23 · closed 88 · now 41');
+assert.equal(blindLine({ open: 20, closed: 90, pos: -1 }), 'top 20 · closed 90 · now –');
+assert.equal(blindLine(null), 'no word from the board yet');
 console.log('control panel ok');

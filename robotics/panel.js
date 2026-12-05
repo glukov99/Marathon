@@ -3,6 +3,8 @@
    the radar (live energy per 0.75 m gate, the window's low / high, the bars saved in the radar).
    The page can't reach the board (plain HTTP at home), so a button queues a command in the hub
    (action=lights&cmd=do, lifehub-script/Lights.js) and the board fetches it on its 30 s post.
+   Blind ends (5 Dec 2026, Georgi: "a control panel where i set the top and bottom by buttons so i can
+   exactly set the positions"): nudge a blind with the arrows, then Set as top / Set as closed.
    Run: node robotics/panel-check.js */
 const NO_ANSWER_MS = 2 * 60e3;   // the board posts every 30 s: 2 min without an answer = it is not answering
 const RADAR_OLD_MS = 2 * 60e3;
@@ -22,11 +24,20 @@ function cmdLabel(c) {
     const who = c.side === 'both' ? 'Blinds both' : `Blind ${c.side}`;
     return `${who}: ${c.pos < 0 ? 'stop' : c.pos === 0 ? 'open' : c.pos === 100 ? 'close' : c.pos + '% closed'}`;
   }
+  if (c.what === 'blind_jog') return `Blind ${c.side}: ${c.pts < 0 ? 'up' : 'down'} ${Math.abs(c.pts)}`;
+  if (c.what === 'blind_mark') return `Blind ${c.side}: ${c.end === 'open' ? 'top' : 'closed'} saved`;
   if (c.what === 'lights') return `Lights: ${c.state === 'auto' ? 'automatic' : c.state}`;
   if (c.what === 'radar_reset') return 'Radar: new window';
   if (c.what === 'radar_bars') return 'Radar: re-read bars';
   if (c.what === 'radar_set') return `Radar gate ${c.gate}: still bar ${c.still}${c.move >= 0 ? `, moving ${c.move}` : ''}`;
   return c.what;
+}
+
+// One blind's saved ends and last known position, in the motor's own numbers (board's blinds JSON).
+function blindLine(s) {
+  if (!s) return 'no word from the board yet';
+  const v = x => (x == null || x < 0 ? '–' : x);
+  return `top ${v(s.open)} · closed ${v(s.closed)} · now ${v(s.pos)}`;
 }
 
 function cmdStatus(c, now) {
@@ -55,7 +66,7 @@ function changedBars(rows, edits) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { radarRows, cmdLabel, cmdStatus, radarAge, changedBars };
+if (typeof module !== 'undefined') module.exports = { radarRows, cmdLabel, cmdStatus, radarAge, changedBars, blindLine };
 
 if (typeof document !== 'undefined') (function () {
   const box = document.getElementById('panel'); if (!box) return;
@@ -94,10 +105,13 @@ if (typeof document !== 'undefined') (function () {
     const cmds = (data.cmds || []).slice(-6).reverse();
     const b = (what, args, label, cls) => `<button class="btn sm${cls ? ' ' + cls : ''}" data-what="${what}" data-args='${esc(JSON.stringify(args || {}))}'>${label}</button>`;
     const blindRow = (side, name) => `<div class="prow"><span>${name}</span>${b('blind', { side, pos: 0 }, 'Open', 'ghost')}${b('blind', { side, pos: 100 }, 'Close', 'ghost')}${b('blind', { side, stop: 1 }, 'Stop', 'ghost')}</div>`;
+    const jog = (side, pts) => b('blind_jog', { side, pts }, (pts < 0 ? '▲' : '▼') + Math.abs(pts), 'ghost');
+    const endRow = side => `<div class="prow"><span></span>${jog(side, -5)}${jog(side, -1)}${jog(side, 1)}${jog(side, 5)}${b('blind_mark', { side, end: 'open' }, 'Set as top')}${b('blind_mark', { side, end: 'closed' }, 'Set as closed')}</div>
+      <p class="sub pline">${esc(blindLine(data.blinds && data.blinds[side]))}</p>`;
     const w = r && r.window;
     box.innerHTML = `
       <div class="ttl"><b>Control panel</b><span class="tag${age ? ' late' : ''}">${r ? 'radar ' + hm(r.at) : 'no radar data'}</span></div>
-      <h4 class="ph">Blinds</h4>${blindRow('both', 'Both')}${blindRow('left', 'Left')}${blindRow('right', 'Right')}
+      <h4 class="ph">Blinds</h4>${blindRow('both', 'Both')}${blindRow('left', 'Left')}${endRow('left')}${blindRow('right', 'Right')}${endRow('right')}
       <h4 class="ph">Living-room lights</h4>
       <div class="prow">${b('lights', { state: 'on' }, 'On', 'ghost')}${b('lights', { state: 'off' }, 'Off', 'ghost')}${b('lights', { state: 'auto' }, 'Automatic')}</div>
       <p class="sub">On / Off work like the switch: automation pauses until the room is empty for a while. Automatic ends the pause now.</p>
