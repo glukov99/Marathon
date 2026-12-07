@@ -70,7 +70,8 @@ def plan(state=None):
 
 def overrides():
     """Skips, moves, away days, lighter weeks and trips, read from the Apps Script with the money token in the
-    Keychain (2 Nov 2026). The token is never printed. On any failure: the base plan, and a line in the log."""
+    Keychain (2 Nov 2026). The token is never printed. On any failure it raises: the base plan would undo his skips
+    and moves on the watch (7 Dec 2026, Georgi's call), so the push stops and the next run tries again."""
     import urllib.parse, urllib.request
     try:
         tok = subprocess.check_output(['security', 'find-generic-password', '-a', 'lifehub', '-s', 'lifehub-money-token', '-w'], text=True).strip()
@@ -84,8 +85,30 @@ def overrides():
               f"{len(se.get('away') or [])} away ranges, {len(se.get('lighter') or {})} lighter weeks")
         return st
     except Exception as e:
-        print('overrides: not loaded, the watch gets the base plan:', str(e)[:200])
-        return {}
+        print('overrides: not loaded, nothing pushed:', str(e)[:200])
+        raise
+
+
+def network_error(e):
+    """A dropped or slow connection, worth trying again: the 06:30 run starts as the Mac wakes, before Wi-Fi is up."""
+    if isinstance(e, OSError):  # timeouts, resets, urllib and requests errors
+        return True
+    names = {c.__name__ for c in type(e).__mro__}
+    return 'GarminConnectConnectionError' in names and 'GarminConnectNotFoundError' not in names
+
+
+def with_retries(fn, tries=3, wait=60, sleep=None):
+    """Run fn; on a network error wait and run it again, up to `tries` times. A push is safe to repeat."""
+    import time
+    sleep = sleep or time.sleep
+    for n in range(1, tries + 1):
+        try:
+            return fn()
+        except Exception as e:
+            if n == tries or not network_error(e):
+                raise
+            print(f'network error, try {n} of {tries}, again in {wait} s:', str(e)[:200])
+            sleep(wait)
 
 
 def amount(a):
@@ -341,6 +364,6 @@ if __name__ == '__main__':
         {'login': login, 'check': check}.get(o.cmd, lambda: push(o.start, o.days, o.dry))()
     else:
         try:
-            push(o.start, o.days, False); ping(True, '')
+            with_retries(lambda: push(o.start, o.days, False)); ping(True, '')
         except BaseException as e:
             ping(False, str(e)); raise
