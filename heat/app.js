@@ -20,12 +20,36 @@
   const fmt = ms => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
   const hm = ms => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
 
+  /* The temperature a room holds in its off or away times (chosen below Modes); null = heater off. */
+  function rest(key, kind) {
+    const v = st && st.setback && st.setback[key] && st.setback[key][kind];
+    return v == null ? null : v;
+  }
   function plan(key) {
-    if (st && st.holiday && st.holiday.on && Date.now() < st.holiday.resumeAt) return [[0, 1440, null]];
-    if (key === 'bed' && st && st.sammyAway && st.sammyAway.on) return [[0, 1440, null]];
-    if (key === 'living') return [[0, 420, null], [420, 1320, 20], [1320, 1380, 18], [1380, 1440, null]];
+    if (st && st.holiday && st.holiday.on && Date.now() < st.holiday.resumeAt) return [[0, 1440, rest(key, 'away')]];
+    if (key === 'bed' && st && st.sammyAway && st.sammyAway.on) return [[0, 1440, rest(key, 'away')]];
+    const o = rest(key, 'off');
+    if (key === 'living') return [[0, 420, o], [420, 1320, 20], [1320, 1380, 18], [1380, 1440, o]];
     const sam = st && st.sammy && st.sammy.on;
-    return [[0, 360, 17], [360, 480, 21], [480, 1035, sam ? 20 : null], [1035, 1185, 21], [1185, 1440, 17]];
+    return [[0, 360, 17], [360, 480, 21], [480, 1035, sam ? 20 : o], [1035, 1185, 21], [1185, 1440, 17]];
+  }
+
+  /* Off and away temperatures: − / + change the value on the page, Save sends the changed ones. */
+  const REST = [['living', 'off', 'Living room, night'], ['living', 'away', 'Living room, away or holiday'],
+    ['bed', 'off', 'Kids room, nursery day'], ['bed', 'away', 'Kids room, Sammy away or holiday']];
+  const restPend = {};
+  function renderRest() {
+    let dirty = false;
+    $('rest').innerHTML = REST.map(([k, kind, label]) => {
+      const id = k + ':' + kind, saved = rest(k, kind);
+      const v = id in restPend ? restPend[id] : saved;
+      if (v !== saved) dirty = true;
+      return '<div class="restrow" data-id="' + id + '"><span class="lb">' + label + '</span>' +
+        '<button class="step" data-a="down" aria-label="Lower">−</button>' +
+        '<span class="val' + (v !== saved ? ' chg' : '') + '">' + (v == null ? 'Off' : v + '°') + '</span>' +
+        '<button class="step" data-a="up" aria-label="Higher">+</button></div>';
+    }).join('');
+    $('restsave').classList.toggle('hidden', !dirty);
   }
 
   function stripHtml(key) {
@@ -92,6 +116,7 @@
     setTog('b-saway', st.sammyAway && st.sammyAway.on, null, st.sammyAway && st.sammyAway.on ? 'Off until you tap again' : 'Kids room off');
     setTog('b-keep', st.keepOn.on, null, st.keepOn.on ? 'On until ' + hm(st.keepOn.until) : 'Ignore me leaving');
     setTog('b-hol', st.holiday.on, null, st.holiday.on ? 'Back ' + fmt(st.holiday.until) : 'All off until return');
+    renderRest();
     renderEnergy();
     try { renderSun(); } catch (e) {}
     if (!wxAsked && st.energy) { wxAsked = true; loadWx(); }
@@ -402,6 +427,24 @@
     const r = await call('&cmd=set&room=' + k + '&temp=' + (a === 'auto' ? 'auto' : v));
     if (r) { if (a === 'auto') delete pend[k]; say(r.msg); }
   });
+
+  $('rest').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-a]'); if (!b || !st) return;
+    const id = b.closest('.restrow').dataset.id, [k, kind] = id.split(':');
+    const v = id in restPend ? restPend[id] : rest(k, kind);
+    restPend[id] = b.dataset.a === 'up' ? (v == null ? 5 : Math.min(22, v + 0.5)) : (v == null || v <= 5 ? null : v - 0.5);
+    renderRest();
+  });
+  $('restsave').onclick = async () => {
+    let last = null;
+    for (const id of Object.keys(restPend)) {
+      const [k, kind] = id.split(':'), v = restPend[id];
+      if (v !== rest(k, kind)) { last = await call('&cmd=setback&room=' + k + '&kind=' + kind + '&temp=' + (v == null ? 'off' : v)); if (!last) return; }
+      delete restPend[id];
+    }
+    renderRest();
+    if (last) say('Saved. ' + last.msg.split('Now:')[1].trim().replace(/^/, 'Now: '));
+  };
 
   call();
   setInterval(() => { if (!document.hidden && !busy) call(); }, 60e3);

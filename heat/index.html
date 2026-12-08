@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Life hub">
 <link rel="apple-touch-icon" href="../shared/icons/apple-touch-icon.png">
-<script src="../shared/auth.js?v=202612051316"></script>
+<script src="../shared/auth.js?v=202612080825"></script>
 <title>Heating — Life hub</title>
 <style>
 :root{
@@ -112,6 +112,12 @@ button,input{font:inherit;color:inherit}
 .ecmp input{accent-color:var(--warm)}
 .bar .ghost{position:absolute;left:0;right:0;bottom:0;border:1.5px dashed color-mix(in srgb,var(--ink) 45%,transparent);border-radius:4px 4px 0 0;pointer-events:none}
 .eday{font-size:13.5px;color:var(--soft);margin-top:8px;min-height:20px}
+.restrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--rule)}
+.restrow:first-child{border-top:0}
+.restrow .lb{flex:1;min-width:0;font-size:14px}
+.restrow .step{width:36px;height:34px;border-radius:14px;border:1px solid var(--rule);background:rgba(255,255,255,.05);cursor:pointer;font-size:18px;line-height:1}
+.restrow .val{min-width:56px;text-align:center;font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}
+.restrow .val.chg{color:var(--warm)}
 .price{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
 .price input{width:96px;padding:7px 10px;border-radius:12px;border:1px solid var(--rule);background:rgba(255,255,255,.05);color-scheme:dark}
 .ctrls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -137,10 +143,10 @@ button,input{font:inherit;color:inherit}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-<link rel="stylesheet" href="../shared/theme.css?v=202612051316">
+<link rel="stylesheet" href="../shared/theme.css?v=202612080825">
 </head>
 <body>
-<div id="lhn"></div><script src="../shared/nav.js?v=202612051316"></script>
+<div id="lhn"></div><script src="../shared/nav.js?v=202612080825"></script>
 <main class="wrap">
   <header class="hero">
     <div><div class="k">Home</div><h1>Heating</h1></div>
@@ -174,6 +180,13 @@ button,input{font:inherit;color:inherit}
     </div>
   </section>
 
+  <div class="sec">Off and away temperatures</div>
+  <section class="panel">
+    <div class="sub" style="margin-bottom:10px">What each room holds when the schedule rests it. Off = the heater is switched off.</div>
+    <div id="rest"></div>
+    <button class="btn hidden" id="restsave" style="margin-top:12px">Save</button>
+  </section>
+
   <div class="sec">Energy</div>
   <section class="panel" id="energy">
     <div class="etop">
@@ -200,8 +213,8 @@ button,input{font:inherit;color:inherit}
   <p class="foot">The brain runs every 10 minutes in Apps Script. It sets both heaters from the clock, the outside temperature in Plovdiv and these modes. Each heater gets a new command when its plan changes and once an hour, so a change made in the Adax app lasts up to an hour.</p>
 </main>
 <div class="toast" id="toast"></div>
-<script src="../shared/sync.js?v=202612051316"></script>
-<script src="icons.js?v=202612051316"></script>
-<script src="app.js?v=202612051316"></script>
+<script src="../shared/sync.js?v=202612080825"></script>
+<script src="icons.js?v=202612080825"></script>
+<script src="app.js?v=202612080825"></script>
 </body>
 </html>
