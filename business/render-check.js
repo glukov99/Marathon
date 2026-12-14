@@ -31,7 +31,7 @@ const j = ctx.prep({
     { no: '2', issued: '2026-03-01', client: 'B', amount_eur: 500, items: 'y', status: 'cancelled' }
   ],
   types: ['Продуктова фотография'],
-  tx: [tx('2026-02-03', 100, 'ф-ра: 0000000001'), tx('2026-02-10', -40, 'АМАЙЯ РЕНТ', 'Rent'),
+  tx: [tx('2026-02-03', 100, 'ф-ра: 0000000001'), tx('2026-02-10', -40, 'LANDLORD OOD', 'Rent'),
        tx('2026-04-01', -60, 'Заплата · Вътрешнобанков превод'),
        tx('2026-05-01', -20, 'Swept to the company', 'Transfer'),
        tx('2026-05-01', 20, 'Sent from myPOS', 'Transfer'),
@@ -175,7 +175,7 @@ assert.equal(st({ shoot: old, invoice: '7' }, { 7: { no: '7', _paid: {} } }).k, 
   const rows = [];
   for (let m = 0; m < 22; m++) {
     const d = new Date(Date.UTC(2025, m, 5)).toISOString().slice(0, 10);
-    rows.push(tx(d, 500, 'client ' + m), tx(d, -300, 'АМАЙЯ РЕНТ', 'Rent'), tx(d, -100, 'НАП', 'Taxes'));
+    rows.push(tx(d, 500, 'client ' + m), tx(d, -300, 'LANDLORD OOD', 'Rent'), tx(d, -100, 'НАП', 'Taxes'));
   }
   const P = 'Продуктова фотография (продукти)';
   const inv = (no, d, amt, cat, client) => ({ no, issued: d, client: client || 'C' + no, amount_eur: amt, items: '', category: cat });
@@ -251,11 +251,12 @@ assert.equal(st({ shoot: old, invoice: '7' }, { 7: { no: '7', _paid: {} } }).k, 
   assert.ok(/id="tfStart" type="datetime-local" value="2026-10-01T/.test(out.html), 'and an old session edited');
   ctx.tedit(null);
 
-  // Studio rent: Тетсуджин rents half the studio, invoiced as photography.
+  // Studio rent: a client rents half the studio, invoiced as photography. The
+  // backend flags those invoices with rent:true; the page never sees the name.
   // It is income (his call), but never photography: rent stays the full cost,
   // and photography only has to cover what the rent coming in does not.
   const shared = prep_({ tx: rows.concat([tx('2026-08-02', 100, 'Плащане по фактура 0000000020')]), types: [P],
-    invoices: books.invoices.concat([inv('20', '2026-08-01', 100, '', 'Тетсуджин ЕООД')]) });
+    invoices: books.invoices.concat([Object.assign(inv('20', '2026-08-01', 100, '', 'RENTER OOD'), { rent: true })]) });
   ctx.setData(shared);
   const st2 = ctx.standing('2026-10-15');
   near(st2.rentIn, 100 / 12, 'studio rent in, a month');
@@ -265,15 +266,15 @@ assert.equal(st({ shoot: old, invoice: '7' }, { 7: { no: '7', _paid: {} } }).k, 
   assert.equal(shared.tx.find(t => t._rent)._cat, 'Studio rent', 'under its own name');
   assert.ok(shared.live.some(i => i.no === '20') && !shared.photo.some(i => i.no === '20'),
     'the invoice stays in the register, out of the photography figures');
-  assert.ok(!ctx.nextSteps(st2, '2026-10-15').steps.some(x => /Тетсуджин/.test(x.text)), 'and out of the steps');
+  assert.ok(!ctx.nextSteps(st2, '2026-10-15').steps.some(x => /RENTER/.test(x.text)), 'and out of the steps');
   ctx.tabs('overview'); ctx.render();
   assert.ok(/Studio rent coming in/.test(out.html) && /Left for photography to cover/.test(out.html), 'the floor says so');
 
   // Contacts on the Clients tab.
   ctx.setData(Object.assign({}, shared, { clients: [
-    { name: 'reg', contact: 'Мария', phone: '+359 88 123', email: 'm@reg.bg', note: '' }] }));
+    { name: 'reg', contact: 'Contact Name', phone: '+1 555 0100', email: 'contact@example.com', note: '' }] }));
   ctx.tabs('clients'); ctx.render();
-  assert.ok(/href="tel:\+35988123"/.test(out.html) && /mailto:m@reg\.bg/.test(out.html) && /Мария/.test(out.html),
+  assert.ok(/href="tel:\+15550100"/.test(out.html) && /mailto:contact@example\.com/.test(out.html) && /Contact Name/.test(out.html),
     'a client shows who to call, matched on the name in any case');
   assert.ok(/studio rent/.test(out.html), 'the studio tenant is marked, not taken for a client');
   assert.ok(/Add contact/.test(out.html) && /Edit contact/.test(out.html), 'every client can get one');

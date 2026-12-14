@@ -124,6 +124,7 @@
   const post = body => nativeFetch(cfg().url || EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(Object.assign({ s: (ses() || {}).s }, body)) }).then(r => r.json());
   window.LifeHubAuth = {
+    exec: EXEC,          // the one copy of the backend address in this repo
     session: ses,
     role: role,
     FAMILY_PAGES: FAMILY_PAGES,

@@ -76,15 +76,16 @@ const median = list => {
   return v.length ? (v.length % 2 ? v[k] : (v[k - 1] + v[k]) / 2) : 0;
 };
 
-/* Тетсуджин rents half the studio and pays through the company: 250 лв
-   (€127.82) a month, invoiced as "Фотографски услуги". It is income, his
+/* One client rents half the studio and pays through the company: 250 лв
+   (€127.82) a month, invoiced as "Фотографски услуги". It is income, Georgi's
    word: "I see him as an income where I earn from him by renting half of my
-   studio" (26 Oct 2026). It is not photography, though. So his invoices stay
+   studio" (26 Oct 2026). It is not photography, though. So those invoices stay
    in the register and the matching, leave every photography figure (`photo`),
    and the payments read as income under their own name, Studio rent. Rent
-   itself stays the full cost of the studio. */
-const RENT_SHARE = [/тетсуджин/i];
-const rentShare = i => RENT_SHARE.some(re => re.test(String(i.client || '')));
+   itself stays the full cost of the studio.
+   Which client it is stays in the backend (BIZ_RENT_SHARE in Business.js),
+   which is private. This repo is public, so the page only gets a flag. */
+const rentShare = i => i.rent === true;
 
 function prep(j) {
   j.time = j.time || [];
@@ -702,7 +703,7 @@ async function delJob(id) {
    - the years and the months come from the BANK, which is complete;
    - an average January, February... comes from the INVOICES, every year together;
    - billed and pay-per-job come from the INVOICES, which are complete for money
-     but can bill several shoots on one invoice, mostly for Фешън Лаб;
+     but can bill several shoots on one invoice, mostly for the biggest regular;
    - the type of shoot comes from the `category` column, which says how much of
      the money it covers rather than implying it covers all of it. */
 function chartRows(year) {
@@ -837,7 +838,7 @@ function charts(st) {
         <div class="arow"><span>Came once, ${mix.one.length}</span><b>${Math.round((1 - mix.repShare) * 100)}% \u00b7 ${fmt0(mix.oneMed)} typical</b></div>` : ''}
       <div class="note2">${cashNote ? cashNote.replace('<br>', '') + '<br>' : ''}${mix.rep.length ? 'Came back and came once are every year together: what a client is worth over time. ' : ''}<b>Billed per client, and its median invoice:</b> the middle one, so one big order does not
         speak for the rest. The number after the name is how many invoices that is. One invoice can cover several
-        shoots, mostly for Фешън Лаб, so a big client's median is a run of work rather than a day.
+        shoots, mostly for the biggest regular, so a big client's median is a run of work rather than a day.
         Cancelled invoices are left out.</div>
     </div>
     <div class="card">
@@ -950,7 +951,7 @@ function clientMix(now) {
   const all = Object.values(by), total = all.reduce((a, c) => a + c.sum, 0);
   const rep = all.filter(c => c.n >= 2), one = all.filter(c => c.n < 2);
   const avg = l => (l.length ? l.reduce((a, c) => a + c.sum, 0) / l.length : 0);
-  // The middle client, for the step's figure: one big regular (Фешън Лаб,
+  // The middle client, for the step's figure: one big regular (the fashion one,
   // €12,645 of four regulars' €15,421) would otherwise speak for all four.
   const med = l => median(l.map(c => c.sum));
   const cut = new Date(new Date(now + 'T12:00') - 180 * 864e5).toISOString().slice(0, 10);
@@ -975,7 +976,7 @@ function monthAvg(now) {
 }
 
 /* Euro per hour, from the clock. Revenue for a booking is its invoice,
-   split evenly over every booking that names that invoice (one Фешън Лаб
+   split evenly over every booking that names that invoice (one big-regular
    invoice covers several shoots), or, for a shoot paid in cash, the price on
    the booking, marked as such. That is the ONLY place a booking's price is
    used as money, his call: for the hourly rate, never for a total.
