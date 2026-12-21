@@ -36,6 +36,7 @@
 
   /* Off and away temperatures: − / + change the value on the page, Save sends the changed ones. */
   const REST = [['living', 'off', 'Living room, night'], ['living', 'away', 'Living room, away or holiday'],
+    ['living', 'weekend', 'Living room, weekend day away'],
     ['bed', 'off', 'Kids room, nursery day'], ['bed', 'away', 'Kids room, Sammy away or holiday']];
   const restPend = {};
   function renderRest() {
