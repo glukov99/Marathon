@@ -94,8 +94,8 @@ const V=(vert,m,x)=>S('vert',`Mladezhki Halm vert, ~${vert} m`,x||'Run up slowly
 const ST=(t,d,m,run)=>S('st',t,d,m,{key:1,then:'stretch',run});
 const HD=(t,d,m,run)=>S('hard',t,d,m,{key:1,then:'stretch',run});
 const MPS=(t,d,m,run)=>S('mp',t,d,m,{key:1,then:'stretch',run});
-const GA=(x,o)=>S('gym','Gym A: lower body and power',x||'50 min, early, before drop-off and the run. Slow lowering on every lift. Pull block at the end.',50,{g:'A',ex:gym('A',o),then:'stretch'});
-const GB=(x,o)=>S('gym','Gym B: upper body',x||'30 min, early, before drop-off and the run. Upper body only, so the run keeps its legs.',30,{g:'B',ex:gym('B',o)});
+const GA=(x,o)=>S('gym','Gym A: lower body and power',(x||'Slow lowering on every lift. Pull block at the end.')+' 50 min after the last meeting, from 15:00.',50,{g:'A',ex:gym('A',o),then:'stretch'});
+const GB=(x,o)=>S('gym','Gym B: upper body',(x||'Upper body only.')+' 30 min after the last meeting, from 15:00.',30,{g:'B',ex:gym('B',o)});
 const GC=(v)=>S('gym','Hybrid session '+v,'25–30 min, low leg load. RPE 6–7.',28,{g:'C',ex:gym(v)});
 const CORE=()=>S('gym','Core + hips 25 min','Holds and control only. Light: legs must be fresh for Friday.',25,{ex:gym('core')});
 const SWIM=(m)=>S('swim',`Recovery swim ${m||'20–30'} min`,'Easy, any stroke. Loosens the legs. Not a workout.',25);
@@ -121,7 +121,8 @@ const EASY='hr:125-155', MP='pace:6:24';
 const PH={base:['Base','var(--base)'],build:['Build 1','var(--build)'],mara:['Marathon block','var(--mara)'],taper:['Taper','var(--taper)'],bairi:['Bairi','var(--bairi)'],vit:['Vitosha','var(--vit)']};
 
 /* ============ the season: 35 weeks ============
-   each week: phase, title, target, vert, light(deload), why, days[Mon..Sun] */
+   each week: phase, title, target, vert, light(deload), why, days[Mon..Sun]; reentry = the coach carries no
+   missed session into it from an earlier week */
 const W=[];
 const wk=(p,title,km,vert,why,days,o)=>W.push(Object.assign({p,title,km,vert,why,days},o||{}));
 
@@ -198,77 +199,82 @@ wk('base','Build','42 km','~600 m','<b>Half Murph on Sunday.</b> Steady effort, 
  [SWIM()],
  [S('test','Half Murph','800 m run, 50 pull-ups, 100 push-ups, 150 air squats, 800 m run. Split it as 10 rounds of 5/10/15. No vest. Log your time in Challenges.',45,{test:1})]
 ]);
-wk('base','Build, Christmas week','45 km','~600 m','Friday is Christmas Day. Move the long run to Thu or Sat if needed, and swap with the easy day.',[
- [subT('3×10 min, 2 min jog',65),GA()],
- [E(45),T('Retest: dead hang, max pull-ups, Bring Sally Up','Replaces Gym B this week.',25)],
- [V(600,75,'5–6 laps.')],
- [E(45),T('Retest: max push-ups','One set.',5),CORE()],
- [L('Long easy run 2:00','About 17 km. HR under 155. Fuel every 40 min.',120)],
+/* Re-entry (21 Dec 2026). Weeks 5-8 came to 14, 10, 21 and 0 km against 41-47 planned, so weeks 9-16 climb back
+   from about 22 km: 8 km a week at most, 15% once past 35 km, the long run 20 min at most. The marathon block
+   (week 17) keeps its place. His easy runs had drifted to marathon pace (6:16-6:32/km, HR over 160 for most of
+   the run), so the first three weeks carry a pace floor. Check: node training/reentry-check.js */
+const EZR='HR under 160 and no faster than 7:00/km. If the heart rate climbs, slow down or walk.';
+wk('base','Re-entry 1, Christmas week','22 km','—','<b>Start again, all easy.</b> Four runs, none hard. Friday is Christmas Day: move the long run to Thursday or Saturday if needed.',[
+ [REST()],
+ [E(30,EZR),GB('Light: 3 sets each, stop 3 reps short.',{sets:3})],
+ [E(40,EZR+' Finish with 4×20 s strides.')],
+ [E(30,EZR),CORE()],
+ [L('Long easy run 60 min',EZR,60)],
  [SWIM()],
  [GC('C1')]
-]);
-wk('base','New Year trip (lighter)','~30 km','—','<b>Deload week.</b> Friday is 1 January. Keep it easy and enjoy it.',[
- [E(35,EZ+' Add 4×20 s strides.')],
- [E(40),GS('Hotel upper body','Bring Sally Up, then 3 rounds.',20,'hotelB1')],
- [E(40,'Hills if there are any.')],
- [E(35),CORE()],
- [L('Long easy run 75 min','Relaxed.',75)],
+],{reentry:1});
+wk('base','Re-entry 2, New Year trip','28 km','—','<b>Still all easy.</b> Friday is 1 January. Hotel sessions need no gym.',[
+ [E(30,EZR+' Add 4×20 s strides.')],
+ [E(35,EZR),GS('Hotel upper body','Bring Sally Up, then 3 rounds.',20,'hotelB1')],
+ [E(40,EZR)],
+ [E(30,EZR),CORE()],
+ [L('Long easy run 65 min',EZR,65)],
  [REST()],
  [GS('Hotel circuit','15 min easy. Steady, not hard.',20,'hotelC')]
-],{light:1});
+],{light:1,reentry:1});
 
 /* --- BUILD 1 --- */
-wk('build','Build 1 starts','46 km','~700 m','Volume and vert go up. Speed stays sub-threshold, with 4×4 every second week.',[
- [subT('3×10 min, 1 min jog',65),GA('Heavier now: trap bar deadlift 4×4 at RPE 8.',A4)],
- [E(45),GB()],
- [V(700,85,'6 laps, or a longer hill route.')],
- [E(50),CORE()],
- [L('Long run 19 km','HR under 155. About 2:05. Fuel every 40 min.',125)],
+wk('build','Re-entry 3: first quality','35 km','~300 m','<b>Sub-threshold is back on Monday</b>, short reps. Hold them at 5:30–5:45/km: on 23 Nov the first reps went out at 4:55.',[
+ [subT('5×5 min, 1 min jog',55),GA('Back under the bar: 3 sets, loads you could do 3 more reps with.',{sets:3})],
+ [E(35,EZR),GB()],
+ [V(300,50,'3 laps. Hike up, jog down easy.')],
+ [E(35,EZR),CORE()],
+ [L('Long easy run 80 min',EZR+' Take a snack at 60 min.',80)],
  [SWIM()],
  [GC('C2')]
-]);
-wk('build','First 4×4','50 km','~800 m','<b>Norwegian 4×4 on Monday</b> builds your 10k speed.',[
- [fourx4(),GA(0,A4)],
- [E(50),GB()],
- [V(800,90,'7 laps.')],
- [E(50),CORE()],
- [L('Rodopi trail day 2:30','Run-hike, about 18–20 km. Eat every 30–40 min.',150)],
+],{reentry:1});
+wk('build','Build','39 km','~400 m','Reps and the long run each grow one step.',[
+ [subT('6×5 min, 1 min jog',60),GA()],
+ [E(35),GB()],
+ [V(400,60,'4 laps.')],
+ [E(40),CORE()],
+ [L('Long easy run 90 min','HR under 155. Take a gel or snack at 60 min.',90)],
  [SWIM()],
  [GC('C3')]
 ]);
-wk('build','Build','54 km','~900 m','Biggest week so far. If the morning HR is high, swap Monday and Tuesday.',[
- [subT('3×12 min, 2 min jog',70),GA(0,A4)],
- [E(50,EZ+' Finish with 4×20 s strides.'),GB()],
- [V(900,95,'8 laps.')],
- [E(55),CORE()],
- [L('Long run 23 km','HR under 155. About 2:40. Fuel every 40 min.',160)],
+wk('build','Build','44 km','~500 m','Trap bar goes heavier. If the morning HR is high, swap Monday and Tuesday.',[
+ [subT('5×6 min, 1 min jog',60),GA('Heavier now: trap bar deadlift 4×4 at RPE 8.',A4)],
+ [E(45,EZ+' Finish with 4×20 s strides.'),GB()],
+ [V(500,65,'4–5 laps.')],
+ [E(40),CORE()],
+ [L('Long easy run 1:50','HR under 155. Fuel every 40 min.',110)],
  [SWIM()],
  [GC('C1')]
 ]);
-wk('build','Lighter week + retest','40 km','~500 m','<b>Deload and full retest.</b> Fresh legs give honest numbers.',[
- [E(40,EZ+' Add 4×20 s strides.'),T('Retest: 2k row','Same warm-up as November. 2k all-out, damper 4–5.',20)],
- [E(40),T('Retest: dead hang, max pull-ups, Bring Sally Up','',30)],
- [V(500,60,'4 laps, easy.')],
- [E(40),T('Retest: max push-ups','',5),CORE()],
- [L('Long easy run 18 km','HR under 155.',125)],
+wk('build','Lighter week + retest','34 km','~400 m','<b>Deload and full retest.</b> Fresh legs give honest numbers.',[
+ [E(35,EZ+' Add 4×20 s strides.'),T('Retest: 2k row','Same warm-up as November. 2k all-out, damper 4–5.',20)],
+ [E(35),T('Retest: dead hang, max pull-ups, Bring Sally Up','',30)],
+ [V(400,55,'4 laps, easy.')],
+ [E(35),T('Retest: max push-ups','',5),CORE()],
+ [L('Long easy run 90 min','HR under 155.',90)],
  [SWIM()],
  [T('Retest: Cindy','Same band as November, or less.',30)]
 ],{light:1});
-wk('build','Build','54 km','~1,000 m','Vert reaches 1,000 m a week. This is what carries Bairi and Vitosha.',[
+wk('build','First 4×4','50 km','~700 m','<b>Norwegian 4×4 on Monday</b> builds your 10k speed.',[
  [fourx4(),GA(0,A4)],
- [E(50),GB()],
- [V(1000,105,'9 laps, or a hill route with 1,000 m.')],
- [E(55),CORE()],
- [L('Rodopi trail day 2:45','Run-hike, about 22 km. Eat every 30–40 min.',165)],
+ [E(45),GB()],
+ [V(700,85,'6 laps, or a longer hill route.')],
+ [E(50),CORE()],
+ [L('Long easy run 2:10','HR under 155. About 18 km. Fuel every 40 min.',130)],
  [SWIM()],
  [T('Retest: Fran','Go up from 30 kg if the bar moved fast in November. Target 43 kg by summer.',30)]
 ]);
-wk('build','Last Build 1 week','56 km','~1,000 m','First marathon-pace work in the long run.',[
- [subT('2×15 min, 3 min jog',65),GA(0,A4)],
+wk('build','Last Build 1 week','55 km','~800 m','First marathon-pace work in the long run.',[
+ [subT('3×10 min, 2 min jog',65),GA(0,A4)],
  [E(50),GB()],
- [V(1000,105)],
- [E(55),CORE()],
- [L('Long run 24 km, last 5 at marathon pace','19 km easy, then 5 km at 6:24/km. About 2:45.',165,[['run','19000 m',EASY,'Easy'],['run','5000 m',MP,'Marathon pace']])],
+ [V(800,90,'7 laps.')],
+ [E(50),CORE()],
+ [L('Long run 21 km, last 4 at marathon pace','17 km easy, then 4 km at 6:24/km. About 2:25.',145,[['run','17000 m',EASY,'Easy'],['run','4000 m',MP,'Marathon pace']])],
  [SWIM()],
  [GC('C2')]
 ]);
@@ -646,12 +652,12 @@ function yogaSlot(w,d,items){
   if(d===6)return 'sunday';
   return 'other';
 }
-/* Gym first thing, then nursery drop-off, then the run (Georgi, 8 Nov 2026: "half of my day is gone
-   otherwise"). Heavy legs right before a quality run take its edge off, so from week 4 the pairs swap:
-   Gym B (upper body) on the quality-run morning, Gym A (legs) on the easy-run morning. Weeks 1-3 keep
-   their places, because saved moves and ticks point at a session by its place in the day. */
+/* Weeks 4-8: gym came first thing, before the nursery drop-off and the run (Georgi, 8 Nov 2026), and heavy legs
+   right before a quality run take its edge off, so those weeks have Gym B on the quality-run day and Gym A on
+   the easy-run day. They keep that, because saved ticks point at a session by its place in the day. From week 9
+   (21 Dec 2026) gym is at 15:00, after the run, so Gym A stays on Monday: hard days hard, easy days easy. */
 W.forEach((w,wi)=>{
-  if(wi<3)return;
+  if(wi<3||wi>7)return;
   const a=w.days[0].findIndex(x=>x.g==='A'), b=w.days[1].findIndex(x=>x.g==='B');
   if(a<0||b<0||!w.days[0].some(x=>x.key||x.long||x.z==='vert'))return;
   const ga=w.days[0][a]; w.days[0][a]=w.days[1][b]; w.days[1][b]=ga;
@@ -661,6 +667,21 @@ W.forEach((w,wi)=>w.days.forEach((items,d)=>{
   items.push(S('yoga','PM yoga: '+R.t,(Y.why?Y.why+' ':'')+'Video: '+R.video,routineMin(rt),{yc:'var(--easy)',link:ylink(R.video),rt,slot:k}));
 }));
 
+
+/* Km and minutes really run per plan week, from the Intervals.icu list: {week index: {km, min}}. Every run counts,
+   not only the ones that found a slot in the plan (Georgi ran 30 km in a 22 km week and the page could not say
+   so). Every week up to today is there, so a week without a run is 0. Used by the Training and home pages. */
+function weekKm(acts,today){
+  const out={}, week=d=>Math.floor(Math.round((d-START)/864e5)/7), t=new Date(today);t.setHours(0,0,0,0);
+  for(let i=0;i<=Math.min(week(t),W.length-1);i++)out[i]={km:0,min:0};
+  (acts||[]).forEach(a=>{
+    if(!a||!/run/i.test(a.type||''))return;
+    const p=String(a.date).slice(0,10).split('-').map(Number); if(p.length<3)return;
+    const o=out[week(new Date(p[0],p[1]-1,p[2]))]; if(o){o.km+=(a.distance||0)/1000;o.min+=(a.moving_time||0)/60}
+  });
+  Object.values(out).forEach(v=>{v.km=Math.round(v.km*10)/10;v.min=Math.round(v.min)});
+  return out;
+}
 
 /* ============ km labels from the planned minutes (31 Oct 2026) ============
    The hand-written km per week assumed about 9 min/km, a brisk walk (Georgi:

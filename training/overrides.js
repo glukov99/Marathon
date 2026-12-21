@@ -54,9 +54,10 @@ const OV=(()=>{
       if(target(k)===s)inc.push({k,x:ad(x),from:iso(dayDate(wj,dj)),auto:!(st.moves&&st.moves[k])});
     })));
     /* A moved-in session takes its natural place, as if planned there (Georgi, 8 Nov 2026), in the order
-       of his morning: gym and tests first, then the run, swim, rest, the evening yoga last. */
+       of his day: up to week 8 gym and tests first, then the run; from week 9 (21 Dec 2026) the run first, gym
+       and tests after the last meeting. Then swim, rest, the evening yoga last. */
     const run=x=>['easy','rec','st','hard','mp','vert','race'].includes(x.z)||(x.z==='test'&&/10k|5k|time trial/i.test(x.t));
-    const rank=x=>run(x)?1:x.z==='test'||x.z==='gym'?0:x.z==='swim'?2:x.z==='rest'?3:x.z==='yoga'?4:2;
+    const rank=x=>run(x)?1:x.z==='test'||x.z==='gym'?(wi<8?0:1.5):x.z==='swim'?2:x.z==='rest'?3:x.z==='yoga'?4:2;
     return own.concat(inc).map((r,i)=>[r,i]).sort((a,b)=>rank(a[0].x)-rank(b[0].x)||a[1]-b[1]).map(p=>p[0]);
   }
   const label=s=>{const d=fromIso(s);return DN[(d.getDay()+6)%7]+' '+fd(d)};

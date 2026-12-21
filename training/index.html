@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Life hub">
 <link rel="apple-touch-icon" href="../shared/icons/apple-touch-icon.png">
-<script src="../shared/auth.js?v=202612212143"></script>
+<script src="../shared/auth.js?v=202612212245"></script>
 <title>Season 2027 — Plovdiv, Bairi, Vitosha</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -217,11 +217,11 @@ td{padding:7px 8px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
 </style>
 <style>
 </style>
-<link rel="stylesheet" href="../shared/theme.css?v=202612212143">
-<link rel="stylesheet" href="body.css?v=202612212143">
+<link rel="stylesheet" href="../shared/theme.css?v=202612212245">
+<link rel="stylesheet" href="body.css?v=202612212245">
 </head>
 <body>
-<div id="lhn"></div><script src="../shared/nav.js?v=202612212143"></script>
+<div id="lhn"></div><script src="../shared/nav.js?v=202612212245"></script>
 <div class="wrap">
   <section id="bodyhub" aria-label="Body and readiness"></section>
   <header class="hero">
@@ -269,14 +269,14 @@ td{padding:7px 8px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
 </div>
 <div class="toast" id="toast">Saved</div>
 
-<script src="plan.js?v=202612212143"></script>
-<script src="../shared/sync.js?v=202612212143"></script>
-<script src="../holidays/holidays-data.js?v=202612212143"></script>
-<script src="../shared/travel.js?v=202612212143"></script>
-<script src="coach.js?v=202612212143"></script>
-<script src="overrides.js?v=202612212143"></script>
-<script src="body-shapes.js?v=202612212143"></script>
-<script src="body.js?v=202612212143"></script>
+<script src="plan.js?v=202612212245"></script>
+<script src="../shared/sync.js?v=202612212245"></script>
+<script src="../holidays/holidays-data.js?v=202612212245"></script>
+<script src="../shared/travel.js?v=202612212245"></script>
+<script src="coach.js?v=202612212245"></script>
+<script src="overrides.js?v=202612212245"></script>
+<script src="body-shapes.js?v=202612212245"></script>
+<script src="body.js?v=202612212245"></script>
 <script>
 /* ============ state ============ */
 const LKEY='season-2027-gl';
@@ -720,19 +720,8 @@ async function runSync(manual){
   state.synced=state.synced||{};
   ACTS=(data.activities||[]).filter(a=>a&&a.date).slice(-60);
   try{localStorage.setItem('lifehub-acts',JSON.stringify(ACTS))}catch(e){}
-  /* Every run counts towards the week's km, not only the ones that found a
-     slot in the plan: an extra run used to vanish (Georgi ran 30 km in a
-     22 km week and the page could not say so). Worked out again from the
-     whole list on every sync, so a deleted or edited run corrects itself. */
-  const kmw={}, cur=Math.floor((Date.now()-START)/864e5/7);
-  for(let wi=0;wi<=Math.min(cur,W.length-1);wi++)kmw[wi]={km:0,min:0};
-  (data.activities||[]).forEach(a=>{
-    if(!/run/i.test(a.type||''))return;
-    const ds=String(a.date).slice(0,10).split('-').map(Number); if(ds.length<3)return;
-    const wi=Math.floor(Math.round((new Date(ds[0],ds[1]-1,ds[2])-START)/864e5)/7);
-    if(wi in kmw){kmw[wi].km+=(a.distance||0)/1000;kmw[wi].min+=(a.moving_time||0)/60}
-  });
-  Object.values(kmw).forEach(v=>{v.km=Math.round(v.km*10)/10;v.min=Math.round(v.min)});
+  /* Worked out again from the whole list on every sync, so a deleted or edited run corrects itself. */
+  const kmw=weekKm(data.activities,new Date());
   const kmChanged=JSON.stringify(state.runKm||{})!==JSON.stringify(Object.assign({},state.runKm,kmw));
   state.runKm=Object.assign({},state.runKm,kmw);
   const byDay={};

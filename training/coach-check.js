@@ -46,4 +46,11 @@ assert(mo && Object.keys(mo.ops.moves).length, 'a bad morning moves the hard ses
 const mi = Coach.suggest({ today: day('2026-11-18'), well: [], acts: [], state: { checks: {} } }).filter(x => x.rule === 'missed');
 assert(mi.length && mi.every(x => x.ops.moves || x.ops.skips), 'a missed hard session gets a day or a drop');
 
+// Re-entry (21 Dec 2026): last week's missed 1:50 trail day is dropped, never carried into the first easy week.
+const re = Coach.suggest({ today: day('2026-12-21'), well: [], acts: [], state: { checks: {} } }).filter(x => x.rule === 'missed');
+assert(re.length && re.every(x => !x.ops.moves && x.ops.skips), 'no catch-up into a re-entry week: ' + JSON.stringify(re.map(x => x.title)));
+// Missed inside the re-entry week itself: still offered on another day of it.
+const ri = Coach.suggest({ today: day('2026-12-26'), well: [], acts: [], state: { checks: {} } }).find(x => x.rule === 'missed');
+assert(ri && ri.ops.moves, 'Christmas Day\'s easy long run can go to the weekend');
+
 console.log('coach check ok');

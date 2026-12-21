@@ -96,12 +96,15 @@ const Coach=(()=>{
       }
     }
 
-    /* 4. A hard session missed in the last 3 days: to the next free day, or dropped. */
+    /* 4. A hard session missed in the last 3 days: to the next free day, or dropped. In a re-entry week the ones
+       from the weeks before are always dropped: starting again means not making up for the gap. */
     for(let j=3;j>=1;j--){const d=add(today,-j);
       on(d,st).filter(r=>hard(r.x)&&!done(r.k)&&!used.has(r.k)&&!(st.moves&&st.moves[r.k])).forEach(r=>{
-        const to=freeDay(today,4,st), ops=to?{moves:{[r.k]:iso(to)}}:{skips:{[r.k]:'Life got in the way'}};
+        const past=inSeason(today)&&W[wd(today)[0]].reentry&&wd(d)[0]<wd(today)[0];
+        const to=past?null:freeDay(today,4,st), ops=to?{moves:{[r.k]:iso(to)}}:{skips:{[r.k]:'Life got in the way'}};
         card('missed',to?`Do "${r.x.t}" on ${fmt(to)}`:`Drop "${r.x.t}"`,
           to?`It was planned for ${fmt(d)} and is not ticked. ${fmt(to)} has nothing hard on it or the day before.`
+            :past?`It was planned for ${fmt(d)}, before the re-entry. Missed weeks are not made up: start from this week's easy runs.`
             :`It was planned for ${fmt(d)}. There is no free day in the next 4 without stacking two hard days.`,ops);
       })}
 

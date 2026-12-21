@@ -41,4 +41,8 @@ assert(t(2, 0, aw3).some(x => /^Hotel legs/.test(x)), 'Gym A away is bodyweight'
 // An explicit move wins over the automatic one; a skip wins over both.
 assert(t(1, 4, { ...away, moves: { 'w2-0-1': '2026-11-06' } }).includes('in:Test: 2k row'));
 assert(!t(1, 3, { ...away, skips: { 'w2-0-1': 'Holiday' } }).includes('in:Test: 2k row'));
+// From week 9 (21 Dec 2026) the run comes before the gym, which is after the last meeting.
+const w9 = t(8, 1, {}), w11 = t(10, 0, {});
+assert.deepStrictEqual([w9[0], w9[1]], ['Easy run 30 min', 'Gym B: upper body'], 'run first, then gym: ' + w9.join(' | '));
+assert(/Sub-threshold/.test(w11[0]) && /Gym A/.test(w11[1]), 'the hard run before the legs: ' + w11.join(' | '));
 console.log('overrides check ok');
