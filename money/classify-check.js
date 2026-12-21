@@ -26,6 +26,10 @@ a.deepStrictEqual(c({ a: -5, cat: ' Food ' }), { k: 'exp', cat: 'Food' });
 // Own-account moves, savings, gift fund, fund interest, other currency.
 a.deepStrictEqual(c({ a: 20, cat: ' TRANSFER ' }), { k: 'move', cat: 'Transfer' });
 a.deepStrictEqual(c({ a: -5, cat: 'Savings' }), { k: 'save', cat: 'Savings' });
+// House fund: family money for the house is neither income nor expense (Georgi, 21 Dec 2026).
+a.deepStrictEqual(c({ a: 14999, cat: 'House fund' }), { k: 'move', cat: 'House fund' });
+a.deepStrictEqual(c({ a: 500, cat: ' house FUND ' }), { k: 'move', cat: 'House fund' });
+a.deepStrictEqual(c({ a: -300, cat: 'House fund' }), { k: 'move', cat: 'House fund' });
 a.deepStrictEqual(c({ a: 20, acc: 'Gifts' }), { k: 'move', cat: 'Gift fund' });
 a.deepStrictEqual(c({ a: -5, acc: 'Gifts' }), { k: 'exp', cat: 'Gifts' });
 a.deepStrictEqual(c({ a: 20, _fund: true }), { k: 'inc', cat: 'Interest' });

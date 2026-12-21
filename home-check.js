@@ -40,6 +40,7 @@ function fake(u) {
     { d: month + '-05', a: -40, c: 'EUR', own: 'Personal', cat: 'Groceries' },
     { d: month + '-06', a: 900, c: 'EUR', own: 'Personal', cat: 'Income' },
     { d: month + '-07', a: -500, c: 'EUR', own: 'Personal', cat: 'Transfer' },
+    { d: month + '-07', a: 14999, c: 'EUR', own: 'Personal', cat: 'House fund' },
     { d: month + '-08', a: -99, c: 'EUR', own: 'Business', cat: 'Rent' }],
     balances: { accounts: [
       { id: 'a', own: 'Personal', currency: 'EUR', amount: 1000 },
@@ -50,7 +51,7 @@ function fake(u) {
 setTimeout(() => {
   const m = out.cashH || '', z = out.bizH || '';
   assert.ok(/€1,000\.00/.test(m), 'personal accounts only, no business, no estimates');
-  assert.ok(/in €900/.test(m) && /out €40/.test(m), 'transfers are not spending');
+  assert.ok(/in €900/.test(m) && /out €40/.test(m), 'transfers and house-fund money are not income or spending: ' + m);
   assert.ok(/\+€860\.00/.test(m), 'and the month nets out');
   assert.ok(/1 shoot past the delivery date/.test(z), 'a late delivery is named');
   assert.ok(/Next client/.test(z), 'and the next one due');

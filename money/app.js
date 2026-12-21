@@ -1,5 +1,5 @@
 /* Money page. Reads bank data from the Apps Script Money API (token mt, kept in this browser only).
-   Rules: money in = income, money out = expense. Own-account moves (Transfer, Savings, gift fund top-ups) are not counted.
+   Rules: money in = income, money out = expense. Own-account moves (Transfer, Savings, gift fund top-ups) and House fund (family money for the house) are not counted.
    Flexible Cash Funds: moves in/out are transfers; only the interest (net of fees, from the statement) is income. */
 (() => {
 const TKEY = 'lifehub-money-token', CKEY = 'lifehub-money-cache';
@@ -74,6 +74,7 @@ function classify(t) {
   }
   if (cn === 'transfer') return { k: 'move', cat: 'Transfer' };
   if (cn === 'savings') return { k: 'save', cat: 'Savings' };
+  if (cn === 'house fund') return { k: 'move', cat: 'House fund' }; // family money for the house: not income
   if (t.a > 0) return { k: 'inc', cat: cn === 'income' ? 'Income' : ct || 'Uncategorised' };
   return { k: 'exp', cat: ct || 'Uncategorised' };
 }
