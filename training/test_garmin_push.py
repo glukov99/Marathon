@@ -59,6 +59,15 @@ def test_other_errors_are_not_retried():
     assert len(calls) == 1, calls
 
 
+def test_job_downloads_files_icloud_took_off_the_disk():
+    # 22-27 Dec: iCloud had offloaded this script; without the key Python read an empty file, exited 0 and pushed nothing.
+    import pathlib, plistlib
+    job = pathlib.Path.home() / 'Library/LaunchAgents/com.lifehub.garmin-push.plist'
+    if not job.exists():
+        return  # not the Mac that runs the job
+    assert plistlib.loads(job.read_bytes()).get('MaterializeDatalessFiles') is True, 'the job cannot read offloaded files'
+
+
 if __name__ == '__main__':
     tests = [v for k, v in dict(globals()).items() if k.startswith('test_')]
     for t in tests:

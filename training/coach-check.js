@@ -53,4 +53,14 @@ assert(re.length && re.every(x => !x.ops.moves && x.ops.skips), 'no catch-up int
 const ri = Coach.suggest({ today: day('2026-12-26'), well: [], acts: [], state: { checks: {} } }).find(x => x.rule === 'missed');
 assert(ri && ri.ops.moves, 'Christmas Day\'s easy long run can go to the weekend');
 
+// Ill or injured (28 Dec 2026): he skipped Sunday as "Ill or injured", and the coach offered that empty Sunday for Friday's long run.
+const missed = (t, skips) => Coach.suggest({ today: day(t), well: [], acts: [], state: { checks: {}, skips } }).filter(x => x.rule === 'missed');
+const HURT = { 'w9-6-0': 'Ill or injured', 'w9-6-1': 'Ill or injured' };
+const hu = missed('2026-12-27', HURT);
+assert(hu.length && hu.every(x => !x.ops.moves && x.ops.skips && /ill or injured/i.test(x.why)), 'nothing is made up on or after an ill or injured day: ' + JSON.stringify(hu.map(x => x.title)));
+const ho = missed('2026-12-27', { 'w9-6-0': 'Holiday', 'w9-6-1': 'Holiday' });
+assert(ho.some(x => x.ops.moves), 'another skip reason still leaves the day free');
+const ah = missed('2026-12-26', { ...HURT, 'w9-5-0': 'Ill or injured' });
+assert(ah.length && !ah.some(x => Object.values(x.ops.moves || {}).some(d => d === '2026-12-26' || d === '2026-12-27')), 'a day marked ill or injured ahead is not free');
+
 console.log('coach check ok');

@@ -17,6 +17,8 @@ const Coach=(()=>{
   const on=(d,st)=>{if(!inSeason(d))return [];OV.set(st);const [w,k]=wd(d);return OV.day(w,k).filter(r=>!r.skip&&!r.out)};
   const hardOn=(d,st)=>on(d,st).some(r=>hard(r.x));
   const fmt=d=>OV.label(iso(d));
+  // He marked a session of that day "Ill or injured": the day looks empty, but it is not free (28 Dec 2026).
+  const hurt=(d,st)=>{if(!inSeason(d))return false;OV.set(st);const [w,k]=wd(d);return OV.day(w,k).some(r=>r.skip==='Ill or injured')};
   // Apply ops to a copy of the state, so later rules see earlier suggestions.
   const withOps=(st,ops)=>({...st,moves:{...(st.moves||{}),...(ops.moves||{})},skips:{...(st.skips||{}),...(ops.skips||{})}});
   // While looking for a day for session k, k itself must not count where it is now.
@@ -24,7 +26,7 @@ const Coach=(()=>{
   /* The first day from `from` (up to `span` days) with no hard session and none the day before. */
   function freeDay(from,span,st){
     for(let j=0;j<span;j++){const d=add(from,j);if(!inSeason(d))break;
-      if(!hardOn(d,st)&&!hardOn(add(d,-1),st))return d}
+      if(!hurt(d,st)&&!hardOn(d,st)&&!hardOn(add(d,-1),st))return d}
     return null;
   }
 
@@ -97,13 +99,16 @@ const Coach=(()=>{
     }
 
     /* 4. A hard session missed in the last 3 days: to the next free day, or dropped. In a re-entry week the ones
-       from the weeks before are always dropped: starting again means not making up for the gap. */
+       from the weeks before are always dropped: starting again means not making up for the gap. Dropped too when a
+       day since was marked ill or injured. */
     for(let j=3;j>=1;j--){const d=add(today,-j);
       on(d,st).filter(r=>hard(r.x)&&!done(r.k)&&!used.has(r.k)&&!(st.moves&&st.moves[r.k])).forEach(r=>{
         const past=inSeason(today)&&W[wd(today)[0]].reentry&&wd(d)[0]<wd(today)[0];
-        const to=past?null:freeDay(today,4,st), ops=to?{moves:{[r.k]:iso(to)}}:{skips:{[r.k]:'Life got in the way'}};
+        const ill=Array.from({length:j+1},(_,n)=>add(d,n)).some(x=>hurt(x,st)); // from the missed day to today
+        const to=past||ill?null:freeDay(today,4,st), ops=to?{moves:{[r.k]:iso(to)}}:{skips:{[r.k]:ill?'Ill or injured':'Life got in the way'}};
         card('missed',to?`Do "${r.x.t}" on ${fmt(to)}`:`Drop "${r.x.t}"`,
           to?`It was planned for ${fmt(d)} and is not ticked. ${fmt(to)} has nothing hard on it or the day before.`
+            :ill?`It was planned for ${fmt(d)}, and you marked a day since as ill or injured. It is not made up.`
             :past?`It was planned for ${fmt(d)}, before the re-entry. Missed weeks are not made up: start from this week's easy runs.`
             :`It was planned for ${fmt(d)}. There is no free day in the next 4 without stacking two hard days.`,ops);
       })}
