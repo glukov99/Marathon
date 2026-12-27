@@ -30,11 +30,12 @@ assert(165 - long(15) <= 20, 'week 16 long run leads into the 165 min of week 17
 const texts = W.flatMap(w => w.days.flat()).map(x => x.t + ' ' + x.d).join('\n');
 assert(!/before drop-off/.test(texts), 'no session is set before the nursery drop-off any more');
 W.flatMap(w => w.days.flat()).filter(x => x.g === 'A' || x.g === 'B').forEach(x =>
-  assert(/after the last meeting/.test(x.d), `"${x.t}" says when it happens: ${x.d}`));
+  assert(/in the afternoon strength block/.test(x.d), `"${x.t}" says when it happens: ${x.d}`));
 // garmin_push.py gives a run with one of these words no heart-rate target, so an easy re-entry run must not use them.
 [8, 9, 10].forEach(i => runs(i).filter(x => x.z === 'easy').forEach(x =>
   assert(!/hike|trail|hill|course|kit|headlamp|explore|section/i.test(x.d + ' ' + x.t), `week ${i + 1} "${x.t}" keeps its HR cap on the watch: ${x.d}`)));
-W.forEach((w, i) => { if (i < 8) return; const a = w.days[0].some(x => x.g === 'A'), b = w.days[1].some(x => x.g === 'B');
+// Gym B moved from Tuesday to Wednesday on 27 Dec 2026: Tuesday afternoon went to the photography business.
+W.forEach((w, i) => { if (i < 9) return; const a = w.days[0].some(x => x.g === 'A'), b = w.days[2].some(x => x.g === 'B');
   if (w.days.flat().some(x => x.g === 'A') && w.days.flat().some(x => x.g === 'B') && w.days[0].some(x => x.key))
-    assert(a && b, `week ${i + 1}: legs on the hard Monday, upper body on Tuesday, now that gym follows the run`); });
+    assert(a && b, `week ${i + 1}: legs on the hard Monday, upper body on Wednesday`); });
 console.log('re-entry weeks and the new day: ok');

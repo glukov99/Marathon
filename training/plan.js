@@ -94,8 +94,8 @@ const V=(vert,m,x)=>S('vert',`Mladezhki Halm vert, ~${vert} m`,x||'Run up slowly
 const ST=(t,d,m,run)=>S('st',t,d,m,{key:1,then:'stretch',run});
 const HD=(t,d,m,run)=>S('hard',t,d,m,{key:1,then:'stretch',run});
 const MPS=(t,d,m,run)=>S('mp',t,d,m,{key:1,then:'stretch',run});
-const GA=(x,o)=>S('gym','Gym A: lower body and power',(x||'Slow lowering on every lift. Pull block at the end.')+' 50 min after the last meeting, from 15:00.',50,{g:'A',ex:gym('A',o),then:'stretch'});
-const GB=(x,o)=>S('gym','Gym B: upper body',(x||'Upper body only.')+' 30 min after the last meeting, from 15:00.',30,{g:'B',ex:gym('B',o)});
+const GA=(x,o)=>S('gym','Gym A: lower body and power',(x||'Slow lowering on every lift. Pull block at the end.')+' 50 min in the afternoon strength block.',50,{g:'A',ex:gym('A',o),then:'stretch'});
+const GB=(x,o)=>S('gym','Gym B: upper body',(x||'Upper body only.')+' 30 min in the afternoon strength block.',30,{g:'B',ex:gym('B',o)});
 const GC=(v)=>S('gym','Hybrid session '+v,'25–30 min, low leg load. RPE 6–7.',28,{g:'C',ex:gym(v)});
 const CORE=()=>S('gym','Core + hips 25 min','Holds and control only. Light: legs must be fresh for Friday.',25,{ex:gym('core')});
 const SWIM=(m)=>S('swim',`Recovery swim ${m||'20–30'} min`,'Easy, any stroke. Loosens the legs. Not a workout.',25);
@@ -633,8 +633,8 @@ const YSLOT={
  beforeLong:{n:'Day before the long run',    why:'Light. No deep hip openers.',                 r:['bedtense']},
  afterLong: {n:'Day after the long run',     why:'Open up what the long run closed.',           r:['rest','restbetter']},
  lighter:   {n:'Lighter week',               why:'',                                            r:['athletes','between','recoverhard']},
- quality:   {n:'Monday: quality run (+ gym)', why:'The stretch comes right after the gym; this one is before bed.', r:['bedeasy','bedletgo']},
- gymB:      {n:'Tuesday: gym + easy run',    why:'',                                            r:['recovery']},
+ quality:   {n:'Monday: quality run (+ gym)', why:'The stretch comes right after the gym; this one follows it, slow and easy.', r:['bedeasy','bedletgo']},
+ gymB:      {n:'Gym B day',    why:'',                                            r:['recovery']},
  sunday:    {n:'Sunday',                     why:'',                                            r:['between','athletes','bjj']},
  other:     {n:'Other days',                 why:'',                                            r:['recoverhard','restbetter','between']},
 };
@@ -648,7 +648,7 @@ function yogaSlot(w,d,items){
   if(prevLong)return 'afterLong';
   if(w.light)return 'lighter';
   if(d===0&&items.some(x=>x.key))return 'quality';
-  if(d===1)return 'gymB';
+  if(items.some(x=>x.g==='B')||d===1&&items.some(x=>x.z==='gym'||x.z==='test'))return 'gymB';
   if(d===6)return 'sunday';
   return 'other';
 }
@@ -661,6 +661,13 @@ W.forEach((w,wi)=>{
   const a=w.days[0].findIndex(x=>x.g==='A'), b=w.days[1].findIndex(x=>x.g==='B');
   if(a<0||b<0||!w.days[0].some(x=>x.key||x.long||x.z==='vert'))return;
   const ga=w.days[0][a]; w.days[0][a]=w.days[1][b]; w.days[1][b]=ga;
+});
+/* From week 10 (28 Dec 2026) Tuesday afternoon belongs to the photography business, so what the weeks above list
+   as Tuesday strength (Gym B, retests) happens on Wednesday, which has a strength block. Check: blocks-check.js */
+W.forEach((w,wi)=>{
+  if(wi<9)return;
+  const strength=x=>x.z==='gym'||x.z==='test';
+  w.days[2].push(...w.days[1].filter(strength)); w.days[1]=w.days[1].filter(x=>!strength(x));
 });
 W.forEach((w,wi)=>w.days.forEach((items,d)=>{
   const k=yogaSlot(w,d,items), Y=YSLOT[k], rt=Y.r[(wi+d)%Y.r.length], R=ROUTINE[rt];

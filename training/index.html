@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Life hub">
 <link rel="apple-touch-icon" href="../shared/icons/apple-touch-icon.png">
-<script src="../shared/auth.js?v=202612272323"></script>
+<script src="../shared/auth.js?v=202612280002"></script>
 <title>Season 2027 — Plovdiv, Bairi, Vitosha</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -217,11 +217,11 @@ td{padding:7px 8px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
 </style>
 <style>
 </style>
-<link rel="stylesheet" href="../shared/theme.css?v=202612272323">
-<link rel="stylesheet" href="body.css?v=202612272323">
+<link rel="stylesheet" href="../shared/theme.css?v=202612280002">
+<link rel="stylesheet" href="body.css?v=202612280002">
 </head>
 <body>
-<div id="lhn"></div><script src="../shared/nav.js?v=202612272323"></script>
+<div id="lhn"></div><script src="../shared/nav.js?v=202612280002"></script>
 <div class="wrap">
   <section id="bodyhub" aria-label="Body and readiness"></section>
   <header class="hero">
@@ -269,14 +269,14 @@ td{padding:7px 8px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
 </div>
 <div class="toast" id="toast">Saved</div>
 
-<script src="plan.js?v=202612272323"></script>
-<script src="../shared/sync.js?v=202612272323"></script>
-<script src="../holidays/holidays-data.js?v=202612272323"></script>
-<script src="../shared/travel.js?v=202612272323"></script>
-<script src="coach.js?v=202612272323"></script>
-<script src="overrides.js?v=202612272323"></script>
-<script src="body-shapes.js?v=202612272323"></script>
-<script src="body.js?v=202612272323"></script>
+<script src="plan.js?v=202612280002"></script>
+<script src="../shared/sync.js?v=202612280002"></script>
+<script src="../holidays/holidays-data.js?v=202612280002"></script>
+<script src="../shared/travel.js?v=202612280002"></script>
+<script src="coach.js?v=202612280002"></script>
+<script src="overrides.js?v=202612280002"></script>
+<script src="body-shapes.js?v=202612280002"></script>
+<script src="body.js?v=202612280002"></script>
 <script>
 /* ============ state ============ */
 const LKEY='season-2027-gl';
@@ -471,7 +471,7 @@ const gymTable=(k,why=1)=>`<table><tr><th>Exercise</th><th>Sets × reps</th>${wh
 function renderGym(){
   document.getElementById('tab-gym').innerHTML=`
   <div class="panel"><h3>How strength fits</h3><div class="pc">
-    <p><b>Hard days hard, easy days easy.</b> Leg strength goes on Monday, after the quality run. Upper body goes on Tuesday. Wednesday vert and Friday long run start on fresh legs.</p>
+    <p><b>Hard days hard, easy days easy.</b> Leg strength goes on Monday, after the quality run. Upper body goes on Wednesday, after the hills. Wednesday vert and Friday long run start on fresh legs.</p>
     <table><tr><th>Phase</th><th>Sessions a week</th></tr>
     <tr><td>Base (Oct–Dec)</td><td>3: A, B, and C on Sunday</td></tr>
     <tr><td>Build 1 (Jan–Feb)</td><td>3: A, B, C</td></tr>
@@ -483,7 +483,7 @@ function renderGym(){
     <div class="note">This is the full session. The Plan tab shows each week's own version: week 1 is 2 sets and no jumps; from January the deadlift is 4×4, heavier; the marathon block drops the step-downs. Weeks 1–2: about 70% of these loads. Then add 2–5% load or 1 rep every 2 weeks, never both. After a long run over 4 h or with more than 1,500 m of climbing in the last 3 days: do isometrics only (Spanish squat, calf raise holds, plank) at 60%.</div></div></div>
   <div class="panel"><h3>Core + hips: Thursday</h3><div class="pc"><p>Thursday, after the easy run, about 25 min. Holds and control only, so your legs stay fresh for the Friday long run.</p>
     ${gymTable('core')}</div></div>
-  <div class="panel"><h3>Gym B: upper body</h3><div class="pc"><p>Tuesday, home or gym, 30 min.</p>
+  <div class="panel"><h3>Gym B: upper body</h3><div class="pc"><p>Wednesday, home or gym, 30 min.</p>
     ${gymTable('B',0)}
     <p>Every second week, finish with Bring Sally Up as practice.</p></div></div>
   <div class="panel"><h3>Hybrid sessions (Sunday, base and Build 1)</h3><div class="pc">
