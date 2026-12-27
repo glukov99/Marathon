@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Life hub">
 <link rel="apple-touch-icon" href="../shared/icons/apple-touch-icon.png">
-<script src="../shared/auth.js?v=202612280006"></script>
+<script src="../shared/auth.js?v=202612280014"></script>
 <title>Season 2027 — Plovdiv, Bairi, Vitosha</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -152,6 +152,7 @@ nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)
 /* skip, move, away days (2 Nov 2026) */
 .it.gone{opacity:.55}
 .it.gone .box{visibility:hidden}
+.it.missed .t{color:var(--soft)}
 .it.gone .ib .t{text-decoration:line-through;text-decoration-thickness:1px}
 .ovnote{font-size:12.5px;color:var(--test);margin-top:3px;font-weight:600}
 .ovf{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;align-items:center}
@@ -217,11 +218,11 @@ td{padding:7px 8px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
 </style>
 <style>
 </style>
-<link rel="stylesheet" href="../shared/theme.css?v=202612280006">
-<link rel="stylesheet" href="body.css?v=202612280006">
+<link rel="stylesheet" href="../shared/theme.css?v=202612280014">
+<link rel="stylesheet" href="body.css?v=202612280014">
 </head>
 <body>
-<div id="lhn"></div><script src="../shared/nav.js?v=202612280006"></script>
+<div id="lhn"></div><script src="../shared/nav.js?v=202612280014"></script>
 <div class="wrap">
   <section id="bodyhub" aria-label="Body and readiness"></section>
   <header class="hero">
@@ -269,14 +270,14 @@ td{padding:7px 8px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
 </div>
 <div class="toast" id="toast">Saved</div>
 
-<script src="plan.js?v=202612280006"></script>
-<script src="../shared/sync.js?v=202612280006"></script>
-<script src="../holidays/holidays-data.js?v=202612280006"></script>
-<script src="../shared/travel.js?v=202612280006"></script>
-<script src="coach.js?v=202612280006"></script>
-<script src="overrides.js?v=202612280006"></script>
-<script src="body-shapes.js?v=202612280006"></script>
-<script src="body.js?v=202612280006"></script>
+<script src="plan.js?v=202612280014"></script>
+<script src="../shared/sync.js?v=202612280014"></script>
+<script src="../holidays/holidays-data.js?v=202612280014"></script>
+<script src="../shared/travel.js?v=202612280014"></script>
+<script src="coach.js?v=202612280014"></script>
+<script src="overrides.js?v=202612280014"></script>
+<script src="body-shapes.js?v=202612280014"></script>
+<script src="body.js?v=202612280014"></script>
 <script>
 /* ============ state ============ */
 const LKEY='season-2027-gl';
@@ -358,7 +359,18 @@ function awayCtl(){
   const here=(state.away||[]).map((a,i)=>[a,i]).filter(([a])=>a.from<=a6&&a.to>=a0);
   return `<div class="awayctl">${here.map(([a,i])=>`<div class="ar"><span><b>Away: ${esc(a.n||'Away')}</b>, ${esc(OV.label(a.from))} – ${esc(OV.label(a.to))}. Runs stay, gym is bodyweight, tests move to the first gym day back.</span><button class="lg-t" data-awaydel="${i}">Remove</button></div>`).join('')}
     ${awayForm?`<div class="ovf"><input id="awN" placeholder="Where (optional)" aria-label="Where"><input type="date" id="awF" value="${a0}" aria-label="From"><input type="date" id="awT" value="${a6}" aria-label="To"><button class="btn" id="awGo">Save</button><button class="btn ghost" id="awX">Cancel</button></div>`
-      :`<button class="lg-t" id="awAdd">Add away days</button>`}</div>`;
+      :`<button class="lg-t" id="awAdd">Add away days</button>`}
+    ${runPauseCtl()}</div>`;
+}
+/* Pause running, from today: the button keeps its place, the note opens under it. */
+function runPauseCtl(){
+  const on=(state.noRun||[]).find(f=>!f.to);
+  return `<div><button class="lg-t" id="noRun" aria-pressed="${!!on}">${on?'Start running again':'Pause running'}</button>
+    ${on?`<div class="ovnote">Running is paused since ${esc(OV.label(on.from))}. Runs are swims, everything else stays. Missed runs are dropped, not made up. The watch follows at the next push.</div>`:backNote()}</div>`;
+}
+function backNote(){
+  const b=[6,5,4,3,2,1,0].map(d=>OV.back(dayDate(wsel,d))).find(Boolean); if(!b)return '';
+  return `<div class="ovnote">Back to running, week ${b.n}: ${b.walk?'three short run-walks, a day between them':`at most ${b.cap} min of easy running`}. It grows every week until the plan fits again. Missed runs are dropped, not made up.</div>`;
 }
 function renderWeek(){
   OV.set(state);
@@ -371,21 +383,22 @@ function renderWeek(){
   const days=w.days.map((items,d)=>{
     const dt=dayDate(wsel,d); const isT=dt.getTime()===t0.getTime();
     const trip=Travel.tripOn(dt);
-    const tot0=tot,done0=done;
+    const tot0=tot,done0=done; let ms=0;
     const L=OV.day(wsel,d);
     // From what is on the day after moves and skips, not the base plan (8 Nov 2026).
     const hard=!W[wsel].light&&!lt&&L.some(r=>!r.skip&&!r.out&&(r.x.key||r.x.long||r.x.z==='vert'||r.x.race));
     const rows=L.map((r,i)=>{ const x=r.x, k=r.k;
       if(r.out)return ''; // moved away: it shows on its new day only, no ghost row (8 Nov 2026)
       if(r.skip)return goneRow(r);
-      const on=!!state.checks[k]; tot++; if(on)done++; if(x.z==='yoga'){if(on)yd++}else pm+=x.m||0;
+      const on=!!state.checks[k], miss=OV.missed(r,OV.iso(dt),OV.iso(t0),state.checks); if(miss)ms++; tot++; if(on)done++; if(x.z==='yoga'){if(on)yd++}else pm+=x.m||0;
       const lg=state.logs[k]; const canLog=x.z!=='rest'&&x.z!=='yoga';
       const str=x.z==='gym'||(x.z==='test'&&!/10k|5k|time trial/i.test(x.t)); // strength: effort and loads, not distance
       const lgTxt=lg?[...lgParts(lg),lg.n&&'“'+lg.n+'”'].filter(Boolean).join(', '):'';
-      return `<div class="it ${on?'on':''}">
+      return `<div class="it ${on?'on':''}${miss?'missed':''}">
         <button class="box" data-k="${k}" aria-pressed="${on}" aria-label="Mark ${esc(x.t)} done">${CHECK}</button>
         <span class="zbar" style="--zc:${x.yc||'var(--'+x.z+')'}"></span>
         <div class="ib"><div class="t">${esc(x.t)}${x.m?`<small>${x.m>=60?Math.floor(x.m/60)+'h'+(x.m%60?String(x.m%60).padStart(2,'0'):''):x.m+' min'}</small>`:''}</div>
+        ${miss?'<div class="ovnote">Missed</div>':''}
         <div class="d">${esc(x.d)}</div>
         ${x.ex?exList(x.ex):''}
         ${x.rt?`<div class="d">Follow the video. On the watch, start the day's yoga workout and press Lap when the video ends.</div>`:''}
@@ -407,7 +420,7 @@ function renderWeek(){
     /* Days already gone fold into one line, so today is near the top (his ask,
        31 Oct 2026). A day opened stays open across ticks: openDays. */
     if(dt<t0){const n=tot-tot0,dn=done-done0,key=wsel+'-'+d;
-      return `<details class="day past" data-day="${key}"${openDays.has(key)?' open':''}><summary class="day-h">${head}<span class="dsum${dn<n?' miss':''}">${dn} of ${n} done</span></summary>${rows}</details>`}
+      return `<details class="day past" data-day="${key}"${openDays.has(key)?' open':''}><summary class="day-h">${head}<span class="dsum${dn<n?' miss':''}">${dn} of ${n} done${ms?`, ${ms} missed`:''}</span></summary>${rows}</details>`}
     return `<div class="day ${isT?'today':''}"><div class="day-h">${head}</div>${rows}</div>`;
   }).join('');
   const hrs=(pm/60).toFixed(1).replace('.0','');
@@ -672,7 +685,8 @@ function runKmLine(wi,w){
 let ACTS=null; try{ACTS=JSON.parse(localStorage.getItem('lifehub-acts')||'null')}catch(e){}
 function coachList(){
   if(!window.Coach)return [];
-  try{OV.set(state);return Coach.suggest({today:new Date(),well:(typeof BH!=='undefined'&&BH.well)||[],acts:ACTS||[],state})}
+  try{OV.set(state);const paused=OV.noRunOn(today0())||OV.back(today0()); // a missed run is not made up in a pause or while running builds up
+    return Coach.suggest({today:new Date(),well:(typeof BH!=='undefined'&&BH.well)||[],acts:ACTS||[],state}).filter(c=>!paused||c.rule!=='missed')}
   catch(e){return []}finally{OV.set(state)}
 }
 const opLines=ops=>Object.entries(ops.moves||{}).map(([k,d])=>{const x=OV.item(k);return x?`${esc(x.t)} → ${esc(OV.label(d))}`:''})
@@ -734,7 +748,9 @@ async function runSync(manual){
   });
   let n=0;
   Object.keys(byDay).forEach(key=>{
-    const [wi,d]=key.split('-').map(Number); const items=W[wi].days[d];
+    const [wi,d]=key.split('-').map(Number); OV.set(state);
+    // The day as shown, by its own keys, so a swim on a paused day ticks the swim.
+    const shown=OV.day(wi,d), items=W[wi].days[d].map((x,i)=>{const r=shown.find(r=>r.k===id(wi,d,i));return r&&r.x.forRun?r.x:x});
     byDay[key].sort((a,b)=>b.moving_time-a.moving_time).forEach(a=>{
       const free=slotsFor(a.type,items).filter(([x,i])=>{const k=id(wi,d,i);return !Object.values(state.synced).includes(k)&&!(state.logs[k]&&!state.logs[k].src)});
       if(!free.length)return;
@@ -764,6 +780,11 @@ document.addEventListener('click',e=>{
     state.moves=state.moves||{};if(v===ownDay(k))delete state.moves[k];else state.moves[k]=v;
     openOv=null;renderWeek();save();toast('Moved to '+OV.label(v));return}
   if(b.dataset.undo){const k=b.dataset.undo;if(state.skips)delete state.skips[k];if(state.moves)delete state.moves[k];renderWeek();save();return}
+  if(b.id==='noRun'){const on=(state.noRun||[]).some(f=>!f.to);
+    if(on&&!confirm('Start running again? After a pause of 4 days or more the runs build up week by week. The missed ones are dropped.'))return;
+    state.noRun=OV.noRunToggle(state.noRun,OV.iso(today0()));
+    const y0=b.getBoundingClientRect().top;renderAll();save(); // a coach card above can come or go: keep the button under the finger
+    scrollBy({top:document.getElementById('noRun').getBoundingClientRect().top-y0,behavior:'instant'});return}
   if(b.id==='awAdd'){awayForm=true;renderWeek();return}
   if(b.id==='awX'){awayForm=false;renderWeek();return}
   if(b.id==='awGo'){const f=document.getElementById('awF').value,t=document.getElementById('awT').value,n=document.getElementById('awN').value.trim();
