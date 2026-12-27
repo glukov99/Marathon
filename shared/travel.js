@@ -3,7 +3,8 @@
 const Travel=(()=>{
   const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   let extra=()=>[]; // away days from the Training page (training/overrides.js)
-  const list=()=>(typeof H_list==='function'?H_list():[]).concat(extra());
+  // An idea on the Holidays page changes no workout: only a trip marked Booked (or Done) does (27 Dec 2026, Georgi).
+  const list=()=>(typeof H_list==='function'?H_list().filter(t=>t.status&&t.status!=='Idea'):[]).concat(extra());
   function tripOn(date){const s=iso(date);return list().find(t=>s>=t.from&&s<=t.to)||null}
   const r5=m=>Math.max(15,Math.round(m*0.7/5)*5);
   const HOTEL={

@@ -46,3 +46,34 @@ const w9 = t(8, 1, {}), w11 = t(10, 0, {});
 assert.deepStrictEqual([w9[0], w9[1]], ['Easy run 30 min', 'Gym B: upper body'], 'run first, then gym: ' + w9.join(' | '));
 assert(/Sub-threshold/.test(w11[0]) && /Gym A/.test(w11[1]), 'the hard run before the legs: ' + w11.join(' | '));
 console.log('overrides check ok');
+
+// Only a trip he has committed to changes a workout (27 Dec 2026, Georgi: "this trip was not committed to").
+{
+  let saved = null;
+  const c = vm.createContext({ localStorage: { getItem: k => k === 'lifehub-holidays' ? saved : null } });
+  for (const f of ['plan.js', '../holidays/holidays-data.js', '../shared/travel.js', 'overrides.js'])
+    vm.runInContext(fs.readFileSync(__dirname + '/' + f, 'utf8'), c);
+  const { W, OV, Travel, H_list, dayDate } = vm.runInContext('({W,OV,Travel,H_list,dayDate})', c);
+  const day = (wi, d) => OV.day(wi, d).map(r => r.x.t);
+  OV.set({});
+  assert.strictEqual(H_list().find(x => x.id === 's2').status, 'Idea');
+  assert(day(15, 6).includes('Hybrid session C2'), 'an idea for a weekend away leaves Sunday 14 Feb alone: ' + day(15, 6).join(' | '));
+  assert.strictEqual(Travel.week(15, W[15]).trip, undefined, 'and the week does not talk about a trip');
+  for (const status of ['Booked', 'Done']) {
+    saved = JSON.stringify({ trips: { s2: { status } } });
+    assert(day(15, 6).includes('Hotel circuit (away)'), status + ' counts');
+  }
+  saved = JSON.stringify({ trips: { s2: { status: 'Idea' } } });
+  assert(day(15, 6).includes('Hybrid session C2'), 'back to an idea: back to the normal workout');
+  OV.set({ away: [{ from: '2027-02-14', to: '2027-02-14' }] });
+  assert(day(15, 6).includes('Hotel circuit (away)'), 'away days he adds on the Training page always count');
+
+  // The written plan itself may only speak of a trip or a hotel in a week with a committed trip (from week 9).
+  saved = null; OV.set({});
+  W.forEach((w, i) => {
+    if (i < 8 || [0, 1, 2, 3, 4, 5, 6].some(d => Travel.tripOn(dayDate(i, d)))) return;
+    const txt = [w.title, w.why, ...w.days.flat().map(x => x.t + ' ' + x.d)].filter(Boolean).join('\n');
+    assert(!/\btrip\b|hotel/i.test(txt), `week ${i + 1} (${w.title}) is written around a trip that is not booked`);
+  });
+}
+console.log('committed trips only: ok');

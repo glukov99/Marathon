@@ -213,14 +213,14 @@ wk('base','Re-entry 1, Christmas week','22 km','—','<b>Start again, all easy.<
  [SWIM()],
  [GC('C1')]
 ],{reentry:1});
-wk('base','Re-entry 2, New Year trip','28 km','—','<b>Still all easy.</b> Friday is 1 January. Hotel sessions need no gym.',[
+wk('base','Re-entry 2, New Year week','28 km','—','<b>Still all easy.</b> Friday is 1 January: move the long run to Thursday or Saturday if needed.',[
  [E(30,EZR+' Add 4×20 s strides.')],
- [E(35,EZR),GS('Hotel upper body','Bring Sally Up, then 3 rounds.',20,'hotelB1')],
+ [E(35,EZR),GB('Light: 3 sets each, stop 3 reps short.',{sets:3})],
  [E(40,EZR)],
  [E(30,EZR),CORE()],
  [L('Long easy run 65 min',EZR,65)],
  [REST()],
- [GS('Hotel circuit','15 min easy. Steady, not hard.',20,'hotelC')]
+ [GC('C1')]
 ],{light:1,reentry:1});
 
 /* --- BUILD 1 --- */
