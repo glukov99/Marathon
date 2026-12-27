@@ -282,3 +282,56 @@ console.log('ignore check ok');
   assert.equal(T.build(T.merge(hm, vs2, pl, null), t0 + 400 * M).length, 2);
 }
 console.log('drive-by check ok');
+
+/* 27 Dec 2026: "fix the time records". The phone sends few points, so a leave was read minutes late (home: the heating
+   knew the real time) or as "2 min before the next place", whatever the distance. Made-up places and times. */
+{
+  const at = min => d + min * M, H0 = { lat: 42.5, lon: 25.1 }, km = k => ({ lat: 42.5 + k / 111.195, lon: 25.1 });
+  const pl = [{ name: 'Home', ...H0, r: 150 }, { name: 'Gym', ...km(9), r: 150 }];
+  const st = (id, a, b, p) => ({ id, start: at(a), end: b === null ? 0 : at(b), ...p });
+  const heat = (min, mark) => ({ id: 'q' + min + mark, at: at(min), mark, what: '', place: '', end: 0, src: 'heat' });
+  const run = (marks, vis, cur) => T.build(T.merge(marks, vis, pl, cur || null, []), at(3000));
+  const mins = t => Object.fromEntries(Object.entries(t.parts).map(([k, v]) => [k, Math.round(v / M)]));
+
+  // Left 07:00, 500 m from home 09:30 by the heating (home 4 min later); GPS: left 07:18, gym 07:20 to "09:43", home 09:45.
+  // Way home over 9 km = 7.5 + 1.5 x 9 = 21 min before getting home, not 2 min.
+  const day = [st('a', -600, 18, H0), st('b', 20, 163, km(9)), st('c', 165, null, H0)];
+  let t = run([heat(0, 'out'), heat(150, 'back')], day);
+  assert.equal(t.length, 1);
+  assert.deepEqual([t[0].start, t[0].end], [at(0), at(154)], 'leave and arrive come from the heating');
+  assert.deepEqual(mins(t[0]), { travel: 20, arrive: 20, there: 113, home: 21, total: 154 });
+  assert.ok(t[0].marks.find(m => m.mark === 'off').est, 'an estimated leave says so');
+
+  // GPS saw it first: GPS stays. A gap that is not the 2-min guess is measured: it stays too.
+  t = run([heat(5, 'out')], [st('a', -600, 0, H0), st('b', 25, 100, km(9)), st('c', 112, null, H0)]);
+  assert.deepEqual(mins(t[0]), { travel: 25, arrive: 25, there: 75, home: 12, total: 112 });
+  assert.ok(!t[0].marks.some(m => m.est));
+
+  // A short stop never ends before 3 min in, whatever the estimate says.
+  t = run([], [st('a', -600, 0, H0), st('b', 20, 26, km(9)), st('c', 28, null, H0)]);
+  assert.equal(mins(t[0]).there, 3);
+
+  // A stop near home between the heating's arrive and GPS home (a shop round the corner) is kept: home starts after it.
+  t = run([heat(0, 'out'), heat(60, 'back')], [st('a', -600, 0, H0), st('b', 20, 40, km(9)), st('s', 65, 85, km(.3)), st('c', 90, null, H0)]);
+  assert.equal(t[0].end, at(90));
+
+  // GPS drifts 240 m for a night while the heating says home: no trip. The morning's trip stands alone.
+  const night = [st('a', -300, 0, H0), st('n', 9, 900, km(.24)), st('b', 920, 1000, km(9)), st('c', 1020, null, H0)];
+  t = run([heat(-300, 'back'), heat(902, 'out'), heat(1018, 'back')], night);
+  assert.equal(t.length, 1, 'one trip, not one of 17 hours');
+  assert.deepEqual([t[0].start, t[0].end], [at(900), at(1020)]);
+  // The same stay with the heating saying away is a real stop.
+  t = run([heat(1, 'out'), heat(1018, 'back')], night);
+  assert.ok(t[0].visits.some(v => T.UNNAMED.test(v.place)));
+
+  // Hundreds of km (a flight) is far outside the trips the estimate was fitted on: left alone.
+  t = run([], [st('a', -600, 0, H0), st('b', 20, 598, km(900)), st('c', 600, null, H0)]);
+  assert.ok(!t[0].marks.some(m => m.est));
+
+  // The stay going on now also ends the one before it with an estimate; the input is never changed.
+  const vis = [st('a', -600, 0, H0), st('b', 20, 148, km(9))], copy = JSON.stringify(vis);
+  t = run([], vis, { start: at(150), last: at(200), ...H0 });
+  assert.equal(mins(t[0]).home, 21);
+  assert.equal(JSON.stringify(vis), copy);
+}
+console.log('real leave check ok');

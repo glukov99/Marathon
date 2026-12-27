@@ -152,7 +152,7 @@
       const marksHtml = t.manual ? '' : `<details><summary class="sub">Times</summary><ul class="marks">${t.marks.map(m =>
         `<li><span style="min-width:110px">${MARK[m.mark]}${m.place ? ' ' + esc(label(m.place)) : ''}</span>` + (real(m.id)
           ? `<input type="time" value="${hm(m.at)}" data-at="${m.id}" data-day="${ymd(m.at)}"><button class="x" data-del="${m.id}" aria-label="Delete this mark">✕</button>`
-          : `<span class="num" style="font-weight:600">${hm(m.at)}</span><span class="sub">${m.src === 'run' ? 'watch' : 'GPS'}</span>`) + `</li>`).join('')}</ul></details>`;
+          : `<span class="num" style="font-weight:600">${hm(m.at)}</span><span class="sub">${m.src === 'run' ? 'watch' : m.est ? 'estimated' : 'GPS'}</span>`) + `</li>`).join('')}</ul></details>`;
       const firstReal = t.task ? null : t.marks.find(m => real(m.id));
       const named = firstReal ? `<select data-what="${firstReal.id}" aria-label="What it was"><option value="">What was it?</option>${opts(Trips.UNNAMED.test(t.what) ? '' : t.what)}</select>`
         : Trips.UNNAMED.test(t.what) ? '<a class="sub" href="#places">Name this place</a>' : '';

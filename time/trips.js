@@ -251,17 +251,69 @@
       } else {
         const pl = name || (ranIn(v, runs) ? 'Run' : spotKey(v));
         out.push({ ...base, id: v.id + ':i', at: v.start, mark: 'in', place: pl });
-        if (v.end) out.push({ ...base, id: v.id + ':f', at: v.end, mark: 'off', place: pl });
+        if (v.end) out.push({ ...base, id: v.id + ':f', at: v.end, mark: 'off', place: pl, est: !!v.est });
       }
     });
     return out;
   }
+  /* Real leave and arrive times (27 Dec 2026, Georgi: "fix the time records"). The phone sends few points, so a stay's
+     end is often a guess: Visits.js puts it 2 min before the first point far away, which is where you arrived next.
+     Measured on two months of his own trips: 35 of 98 leaves from home were 5+ min late, and "travel there" read 2 min.
+     - Home: the heating's marks are live, so the earlier of the two counts (nearest pair within 45 min). It marks the
+       arrival 500 m out, so home is 4 min after it (median over 100 arrivals).
+     - Other places: a leave exactly 2 min before the next stay is the guess. It becomes the next arrival less the
+       travel time: 7.5 min + 1.5 min per km in a straight line, fitted on his trips with a known leave (`est`). Over 100 km (a flight) it is left alone.
+     - GPS drift: an hour or more within 350 m of home, while the heating says home, is home.
+     Works on copies, so it corrects old trips too and the sheet keeps what the phone sent. */
+  const NEAR = 45 * 60e3, GUESS = 120e3, MIN_STAY = 3 * 60e3, RING = 4 * 60e3;
+  const travelMs = (a, b) => (7.5 + 1.5 * dist(a, b) / 1000) * 60e3;
+  function realTimes(visits, places, current, marks) {
+    const heat = marks.filter(m => m.src === 'heat').sort((a, b) => a.at - b.at);
+    const isHome = v => { const p = placeOf(v, places); return !!(p && /^home$/i.test(p.name)); };
+    const outIn = (a, b) => heat.some(m => m.mark === 'out' && m.at > a && m.at < b);
+    const homes = (places || []).filter(p => /^home$/i.test(p.name));
+    const vs = (visits || []).concat(current ? [{ id: 'vnow', start: current.start, end: 0, lat: current.lat, lon: current.lon, last: current.last }] : [])
+      .map(v => ({ ...v })).sort((a, b) => a.start - b.start);
+    vs.forEach((v, i) => { v.guess = !!v.end && !!vs[i + 1] && vs[i + 1].start - v.end === GUESS; });
+
+    const all = [];
+    vs.forEach(v => {
+      const end = v.end || v.last || v.start, h = homes.find(p => dist(p, v) <= 350), before = heat.filter(m => m.at <= v.start).pop();
+      const drift = h && !placeOf(v, places) && end - v.start >= H && before && before.mark === 'back' && !outIn(v.start, end - 10 * 60e3);
+      if (drift) { v.lat = h.lat; v.lon = h.lon; v.drift = true; }
+      const l = all[all.length - 1]; // drift splits one stay at home into pieces: join them
+      if (l && l.end && (drift || l.drift) && isHome(l) && isHome(v) && v.start - l.end <= 10 * 60e3 && !outIn(l.end, v.start)) {
+        l.end = v.end; l.guess = v.guess; l.drift = true;
+      } else all.push(v);
+    });
+
+    const nearest = (xs, t, f) => xs.reduce((b, x) => Math.abs(f(x) - t) <= NEAR && (!b || Math.abs(f(x) - t) < Math.abs(f(b) - t)) ? x : b, null);
+    const live = (v, mark, key) => { // the heating mark and this stay are each other's nearest
+      const same = heat.filter(m => m.mark === mark), m = v[key] && nearest(same, v[key], x => x.at);
+      return m && nearest(all.filter(x => x[key] && isHome(x)), m.at, x => x[key]) === v ? m.at : 0;
+    };
+    const fixed = all.map((v, i) => {
+      if (!isHome(v)) return {};
+      const ring = live(v, 'back', 'start'), back = ring && ring + RING, out = live(v, 'out', 'end'), prev = all[i - 1];
+      return { start: back && back < v.start && !(prev && prev.start >= back) ? back : 0, out, end: out && out < v.end && out > v.start ? out : 0 };
+    });
+    all.forEach((v, i) => { if (fixed[i].start) v.start = fixed[i].start; if (fixed[i].end) v.end = fixed[i].end; });
+    all.forEach((v, i) => {
+      const nx = all[i + 1];
+      if (!v.guess || !nx || fixed[i].out || dist(v, nx) > 100e3) return;
+      const end = Math.max(v.start + MIN_STAY, nx.start - travelMs(v, nx));
+      if (end < v.end) { v.end = end; v.est = true; }
+    });
+    return all;
+  }
+
   /* Taps and typed trips + GPS. The heating automation's leave/arrive (500 m out) is dropped only when GPS has the
      same leave or arrive within 45 min. Before 28 Oct any GPS stay nearby dropped it: Overland paused at the office,
      sent nothing from home, and the 16:35 arrive-home was lost, so the trip stayed open until a tap. */
   function merge(marks, visits, places, current, runs) {
-    const vm = visitMarks(visits, places, current, runs), gm = vm.concat(runMarks(runs, visits, places, marks));
-    const near = (m, at) => Math.abs(m.at - at) <= 45 * 60e3;
+    const vs = realTimes(visits, places, current, marks);
+    const vm = visitMarks(vs, places, null, runs), gm = vm.concat(runMarks(runs, visits, places, marks));
+    const near = (m, at) => Math.abs(m.at - at) <= NEAR;
     let keep = marks.filter(m => m.src !== 'heat' || !vm.some(g => g.mark === m.mark && near(g, m.at)));
     /* Driving past home (31 Oct 2026, Georgi: "I passed close by"): the office-to-nursery road crosses the heating's
        500 m ring, so it logs arrive 17:19 and leave 17:26. A heating arrive followed by a heating leave within 15 min,
