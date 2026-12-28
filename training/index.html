@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Life hub">
 <link rel="apple-touch-icon" href="../shared/icons/apple-touch-icon.png">
-<script src="../shared/auth.js?v=202612280014"></script>
+<script src="../shared/auth.js?v=202612280936"></script>
 <title>Season 2027 — Plovdiv, Bairi, Vitosha</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -88,7 +88,10 @@ nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)
 .wkbar{display:flex;align-items:center;gap:8px;margin-top:16px}
 .wkbar button{background:var(--card);border:1px solid var(--rule);border-radius:3px;padding:7px 12px;cursor:pointer}
 .wkbar button:disabled{opacity:.35;cursor:default}
-.wkbar .today{margin-left:auto}
+.wkbar #noRun{margin-left:auto;min-width:140px}
+.wkbar #noRun[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+#runNote{margin-top:8px}
+@media (max-width:520px){ .wkbar{gap:6px} .wkbar button{padding:7px 8px;font-size:13px;white-space:nowrap} .wkbar #noRun{min-width:120px} }
 .banner{margin-top:12px;padding:11px 14px;border-left:3px solid var(--rec);background:var(--card);font-size:14px}
 .week{background:var(--card);border:1px solid var(--rule);border-radius:3px;margin-top:12px;box-shadow:var(--shadow);overflow:hidden}
 .wk-head{padding:15px 16px 12px;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--rule);border-top:4px solid var(--pc)}
@@ -218,11 +221,11 @@ td{padding:7px 8px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
 </style>
 <style>
 </style>
-<link rel="stylesheet" href="../shared/theme.css?v=202612280014">
-<link rel="stylesheet" href="body.css?v=202612280014">
+<link rel="stylesheet" href="../shared/theme.css?v=202612280936">
+<link rel="stylesheet" href="body.css?v=202612280936">
 </head>
 <body>
-<div id="lhn"></div><script src="../shared/nav.js?v=202612280014"></script>
+<div id="lhn"></div><script src="../shared/nav.js?v=202612280936"></script>
 <div class="wrap">
   <section id="bodyhub" aria-label="Body and readiness"></section>
   <header class="hero">
@@ -252,8 +255,10 @@ td{padding:7px 8px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
     <div class="wkbar">
       <button id="prev" aria-label="Previous week">Previous</button>
       <button id="next" aria-label="Next week">Next</button>
+      <button id="noRun" aria-pressed="false">Pause running</button>
       <button class="today" id="goNow">This week</button>
     </div>
+    <div id="runNote"></div>
     <div id="restBanner" class="banner hidden"><b>Rest until Sun 25 Oct.</b> Yoga and easy swims only. Base starts Mon 26 Oct.</div>
     <div id="coach"></div>
     <div id="week"></div>
@@ -270,14 +275,14 @@ td{padding:7px 8px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
 </div>
 <div class="toast" id="toast">Saved</div>
 
-<script src="plan.js?v=202612280014"></script>
-<script src="../shared/sync.js?v=202612280014"></script>
-<script src="../holidays/holidays-data.js?v=202612280014"></script>
-<script src="../shared/travel.js?v=202612280014"></script>
-<script src="coach.js?v=202612280014"></script>
-<script src="overrides.js?v=202612280014"></script>
-<script src="body-shapes.js?v=202612280014"></script>
-<script src="body.js?v=202612280014"></script>
+<script src="plan.js?v=202612280936"></script>
+<script src="../shared/sync.js?v=202612280936"></script>
+<script src="../holidays/holidays-data.js?v=202612280936"></script>
+<script src="../shared/travel.js?v=202612280936"></script>
+<script src="coach.js?v=202612280936"></script>
+<script src="overrides.js?v=202612280936"></script>
+<script src="body-shapes.js?v=202612280936"></script>
+<script src="body.js?v=202612280936"></script>
 <script>
 /* ============ state ============ */
 const LKEY='season-2027-gl';
@@ -359,21 +364,20 @@ function awayCtl(){
   const here=(state.away||[]).map((a,i)=>[a,i]).filter(([a])=>a.from<=a6&&a.to>=a0);
   return `<div class="awayctl">${here.map(([a,i])=>`<div class="ar"><span><b>Away: ${esc(a.n||'Away')}</b>, ${esc(OV.label(a.from))} – ${esc(OV.label(a.to))}. Runs stay, gym is bodyweight, tests move to the first gym day back.</span><button class="lg-t" data-awaydel="${i}">Remove</button></div>`).join('')}
     ${awayForm?`<div class="ovf"><input id="awN" placeholder="Where (optional)" aria-label="Where"><input type="date" id="awF" value="${a0}" aria-label="From"><input type="date" id="awT" value="${a6}" aria-label="To"><button class="btn" id="awGo">Save</button><button class="btn ghost" id="awX">Cancel</button></div>`
-      :`<button class="lg-t" id="awAdd">Add away days</button>`}
-    ${runPauseCtl()}</div>`;
+      :`<button class="lg-t" id="awAdd">Add away days</button>`}</div>`;
 }
-/* Pause running, from today: the button keeps its place, the note opens under it. */
+/* Pause running, from today: the button sits in the week bar and never moves, the note opens under the bar. */
 function runPauseCtl(){
-  const on=(state.noRun||[]).find(f=>!f.to);
-  return `<div><button class="lg-t" id="noRun" aria-pressed="${!!on}">${on?'Start running again':'Pause running'}</button>
-    ${on?`<div class="ovnote">Running is paused since ${esc(OV.label(on.from))}. Runs are swims, everything else stays. Missed runs are dropped, not made up. The watch follows at the next push.</div>`:backNote()}</div>`;
+  const on=(state.noRun||[]).find(f=>!f.to), b=document.getElementById('noRun');
+  b.textContent=on?'Resume running':'Pause running'; b.setAttribute('aria-pressed',!!on);
+  document.getElementById('runNote').innerHTML=on?`<div class="ovnote">Running is paused since ${esc(OV.label(on.from))}. Runs are swims, everything else stays. Missed runs are dropped, not made up. The watch follows at the next push.</div>`:backNote();
 }
 function backNote(){
   const b=[6,5,4,3,2,1,0].map(d=>OV.back(dayDate(wsel,d))).find(Boolean); if(!b)return '';
   return `<div class="ovnote">Back to running, week ${b.n}: ${b.walk?'three short run-walks, a day between them':`at most ${b.cap} min of easy running`}. It grows every week until the plan fits again. Missed runs are dropped, not made up.</div>`;
 }
 function renderWeek(){
-  OV.set(state);
+  OV.set(state); runPauseCtl();
   const w=W[wsel]; const t0=today0();
   document.getElementById('restBanner').classList.toggle('hidden',!(t0<START&&wsel===0));
   document.getElementById('prev').disabled=wsel===0;
@@ -783,7 +787,7 @@ document.addEventListener('click',e=>{
   if(b.id==='noRun'){const on=(state.noRun||[]).some(f=>!f.to);
     if(on&&!confirm('Start running again? After a pause of 4 days or more the runs build up week by week. The missed ones are dropped.'))return;
     state.noRun=OV.noRunToggle(state.noRun,OV.iso(today0()));
-    const y0=b.getBoundingClientRect().top;renderAll();save(); // a coach card above can come or go: keep the button under the finger
+    const y0=b.getBoundingClientRect().top;renderAll();save(); // anything above can change height: keep the button under the finger
     scrollBy({top:document.getElementById('noRun').getBoundingClientRect().top-y0,behavior:'instant'});return}
   if(b.id==='awAdd'){awayForm=true;renderWeek();return}
   if(b.id==='awX'){awayForm=false;renderWeek();return}
